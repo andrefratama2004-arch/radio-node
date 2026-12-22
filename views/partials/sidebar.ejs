@@ -1,0 +1,64 @@
+<div class="d-flex flex-column flex-shrink-0 p-4 bg-dark text-white vh-100 position-fixed" style="width: 260px; top: 0; left: 0; z-index: 1000; box-shadow: 4px 0 20px rgba(0,0,0,0.1);">
+    <!-- LOGO / HEADER SIDEBAR -->
+    <div class="d-flex align-items-center mb-4 text-white text-decoration-none px-2">
+        <span class="fs-4 fw-bold text-success"><i class="bi bi-broadcast me-2"></i>Tekkomdik</span>
+    </div>
+    
+    <!-- MENU UTAMA -->
+    <ul class="nav nav-pills flex-column mb-auto gap-2" id="sidebarMenu">
+        <li class="nav-item">
+            <a href="/admin" class="nav-link py-2.5 px-3 rounded-3 d-flex align-items-center text-white-50 hover-white" data-path="/admin">
+                <i class="bi bi-speedometer2 me-3 fs-5"></i> Dashboard Utama
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="/" class="nav-link py-2.5 px-3 rounded-3 d-flex align-items-center text-white-50 hover-white" data-path="/">
+                <i class="bi bi-people me-3 fs-5"></i> Data Penyiar
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="/program" class="nav-link py-2.5 px-3 rounded-3 d-flex align-items-center text-white-50 hover-white" data-path="/program">
+                <i class="bi bi-journal-album me-3 fs-5"></i> Program Siaran
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="/admin/laporan" class="nav-link py-2.5 px-3 rounded-3 d-flex align-items-center text-white-50 hover-white" data-path="/admin/laporan">
+                <i class="bi bi-file-earmark-text me-3 fs-5"></i> Rekap Laporan
+            </a>
+        </li>
+    </ul>
+
+    <!-- PROFIL ADMIN & TOMBOL LOGOUT DI BAGIAN BAWAH -->
+    <hr class="border-secondary opacity-50 my-3">
+    <div class="d-flex align-items-center justify-content-between pt-2 px-1">
+        <div class="d-flex align-items-center gap-2 overflow-hidden">
+            <div class="bg-success text-white rounded-circle d-flex justify-content-center align-items-center flex-shrink-0 shadow-sm" style="width: 38px; height: 38px;">
+                <i class="bi bi-person-fill fs-6"></i>
+            </div>
+            <div class="overflow-hidden">
+                <p class="mb-0 fw-bold text-white text-truncate" style="font-size: 0.85rem;">Admin Super</p>
+                <small class="text-secondary text-truncate d-block" style="font-size: 0.7rem;">admin@tekkomdik</small>
+            </div>
+        </div>
+        <a href="/logout" class="text-danger fs-5 px-2 py-1 rounded-2 text-decoration-none" title="Logout">
+            <i class="bi bi-box-arrow-right"></i>
+        </a>
+    </div>
+</div>
+
+<!-- SCRIPT OTOMATIS MENYALAKAN MENU SESUAI URL BROWSER -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const currentPath = window.location.pathname;
+        const menuLinks = document.querySelectorAll("#sidebarMenu .nav-link");
+        
+        menuLinks.forEach(link => {
+            const linkPath = link.getAttribute("data-path");
+            // Jika path browser cocok dengan data-path menu
+            if (currentPath === linkPath) {
+                link.classList.remove("text-white-50", "hover-white");
+                link.classList.add("bg-success", "text-white", "fw-semibold", "shadow-sm");
+            }
+        });
+    });
+</script>

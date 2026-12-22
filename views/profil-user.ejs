@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dashboard Penyiar - Radio Tekkomdik DIY</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #f4f7fa;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            overscroll-behavior-y: none;
+            padding-bottom: 95px;
+        }
+        /* Header Tradisional Modern: Hijau Botol & Emas Keraton */
+        .radio-header {
+            background: linear-gradient(135deg, #134e35 0%, #1b6d47 50%, #0d3824 100%);
+            color: white;
+            padding: 1.5rem 1.25rem 2.5rem 1.25rem;
+            border-bottom-left-radius: 2rem;
+            border-bottom-right-radius: 2rem;
+            box-shadow: 0 10px 30px rgba(19, 78, 53, 0.4);
+            border-bottom: 4px solid #d4af37;
+        }
+        /* Wadah Putih Bersih Khusus Logo */
+        .brand-logo-box {
+            background: #ffffff;
+            padding: 6px 14px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            border: 2px solid #d4af37;
+        }
+        .brand-logo-img {
+            max-height: 38px;
+            width: auto;
+            object-fit: contain;
+        }
+        .profile-banner-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: 1.25rem;
+            color: white;
+        }
+        .avatar-circle-pro {
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(135deg, #f3e5ab, #d4af37);
+            color: #0d3824;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
+            flex-shrink: 0;
+            font-weight: bold;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+        .card {
+            border: none;
+            box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.04);
+            border-radius: 1.25rem;
+        }
+        .form-control, .form-select {
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #e2e8f0;
+            background-color: #f8fafc;
+            font-size: 0.9rem;
+        }
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0 0 0 0.2rem rgba(27, 109, 71, 0.15);
+            border-color: #1b6d47;
+            background-color: #fff;
+        }
+        /* Tombol Status Dropdown Bersih Tanpa Tanda Panah (V) */
+        .status-select {
+            font-size: 0.72rem;
+            height: 30px;
+            cursor: pointer;
+            padding: 0 14px !important;
+            text-align: center;
+            text-align-last: center;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: none !important;
+        }
+        .btn-primary {
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #1b6d47, #134e35);
+            border: none;
+            box-shadow: 0 4px 15px rgba(27, 109, 71, 0.25);
+        }
+        .uppercase-text {
+            text-transform: uppercase;
+        }
+        .schedule-item-card {
+            background-color: #ffffff;
+            border: 1px solid #edf2f7;
+            border-radius: 1rem;
+            transition: all 0.2s ease;
+        }
+        .schedule-item-card:hover {
+            border-color: #d4af37;
+        }
+        .fab-btn {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, #1b6d47, #134e35);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(27, 109, 71, 0.4);
+            border: 2px solid #d4af37;
+            z-index: 1025;
+            transition: transform 0.2s;
+        }
+        .fab-btn:active {
+            transform: scale(0.92);
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(15px);
+            border-top: 1px solid #eaeaea;
+            box-shadow: 0 -5px 25px rgba(0, 0, 0, 0.06);
+            z-index: 1030;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .nav-item-custom {
+            text-align: center;
+            color: #64748b;
+            text-decoration: none;
+            font-size: 0.7rem;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+        .nav-item-custom i {
+            font-size: 1.25rem;
+            display: block;
+            margin-bottom: 2px;
+        }
+        .nav-item-custom.active {
+            color: #1b6d47;
+        }
+        .nav-item-custom.logout-btn {
+            color: #ef4444;
+        }
+        .modal-content {
+            border: none;
+            border-radius: 1.5rem;
+            box-shadow: 0 1rem 3rem rgba(0,0,0,0.175);
+        }
+        /* Efek Denyut / Kedip (Pulsing Animation) */
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 0 rgba(34, 197, 94, 0.4);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- HEADER UTAMA -->
+    <div class="radio-header">
+        <div class="d-flex justify-content-between align-items-center mb-3" style="max-width: 600px; margin: 0 auto;">
+            <div class="d-flex align-items-center gap-2">
+                <div class="brand-logo-box">
+                    <img src="/images/jbradio-logo.png" alt="JB Radio Logo" class="brand-logo-img">
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+            </div>
+        </div>
+
+        <!-- ID Card Digital di dalam Header -->
+        <div class="profile-banner-card p-3 mx-auto" style="max-width: 600px;">
+            <div class="d-flex align-items-center gap-3">
+                <div class="avatar-circle-pro">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <div class="overflow-hidden w-100">
+                    <span class="text-white-50 d-block" style="font-size: 0.68rem;">HAI, SOBAT BELAJAR</span>
+                    <h5 class="fw-bold mb-0 text-white uppercase-text text-truncate" style="font-size: 1rem; letter-spacing: 0.5px;"><%= user.nama %></h5>
+                    <p class="text-white-50 small mb-1 uppercase-text text-truncate" style="font-size: 0.72rem;"><%= user.universitas ? user.universitas : 'KAMPUS BELUM DIATUR' %></p>
+                </div>
+            </div>
+            <hr class="my-2 border-light opacity-25" style="border-color: #d4af37 !important;">
+            <div class="d-flex justify-content-between align-items-center text-white" style="font-size: 0.72rem;">
+                <span><i class="bi bi-calendar-event me-1"></i> <%= user.tanggal_mulai ? new Date(user.tanggal_mulai).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'}) : '-' %> s/d <%= user.tanggal_selesai ? new Date(user.tanggal_selesai).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'}) : '-' %></span>
+                <span class="badge bg-success bg-opacity-25 text-white border border-success border-opacity-50 px-2 py-0.5 rounded-pill" style="font-size: 0.65rem;"><span class="pulse-dot me-1" style="background-color: #22c55e;"></span> Aktif</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- KONTEN UTAMA -->
+    <div class="container px-3 mt-n3" style="max-width: 600px; position: relative; z-index: 2; margin-top: -20px;">
+        
+        <!-- MINI PLAYER BANNER -->
+        <div class="card p-3 mb-3 bg-white border shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-0.5 rounded-pill fw-bold" style="font-size: 0.65rem;">
+                        <span class="pulse-dot me-1" style="background-color: #dc3545;"></span> ON AIR
+                    </span>
+                    <span class="text-muted" style="font-size: 0.72rem;">Studio Utama</span>
+                </div>
+                <span class="text-success small fw-semibold" style="font-size: 0.72rem;">
+                    <i class="bi bi-broadcast me-1"></i><%= sedangOnAir ? 'Sedang Mengudara' : 'Standby / Live Audio' %>
+                </span>
+            </div>
+            <div class="bg-light p-2.5 rounded-3 d-flex align-items-center justify-content-between">
+                <div class="overflow-hidden pe-2">
+                    <% if (sedangOnAir) { %>
+                        <h6 class="fw-bold text-dark mb-0 text-truncate" style="font-size: 0.88rem;"><%= sedangOnAir.nama_program %></h6>
+                        <small class="text-muted text-truncate d-block" style="font-size: 0.72rem;">🎵 <%= sedangOnAir.jenis_musik %> &bull; ⏰ <%= sedangOnAir.waktu %></small>
+                    <% } else { %>
+                        <h6 class="fw-bold text-dark mb-0" style="font-size: 0.88rem;">JB RADIO STREAMING</h6>
+                        <small class="text-muted" style="font-size: 0.72rem;">Ketuk ikon speaker untuk mendengarkan siaran langsung!</small>
+                    <% } %>
+                </div>
+                
+                <!-- TOMBOL SPEAKER INTERAKTIF -->
+                <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" id="btnPlayStream" style="width: 35px; height: 35px; cursor: pointer; background-color: #1b6d47 !important;" onclick="toggleLiveAudio()" title="Putar/Hentikan Siaran">
+                    <i class="bi bi-volume-up-fill fs-6" id="streamIcon"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- DAFTAR RIWAYAT JADWAL -->
+        <div class="card p-3 mb-4">
+            <div class="mb-3 pt-1 px-1">
+                <h6 class="fw-bold text-dark mb-0 d-flex align-items-center" style="font-size: 0.95rem;">
+                    <i class="bi bi-calendar-check text-success me-2 fs-5"></i>Riwayat Jadwal Siaran
+                </h6>
+            </div>
+            
+            <div class="d-flex flex-column gap-2.5">
+                <% if (riwayatList.length === 0) { %>
+                    <div class="text-center text-muted py-4 small bg-light rounded-3">
+                        Belum ada jadwal. Yuk ketuk tombol (+) di pojok bawah!
+                    </div>
+                <% } else { %>
+                    <% riwayatList.forEach((r, index) => { %>
+                        <div class="schedule-item-card p-3">
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <div class="overflow-hidden pe-2 w-100">
+                                    <span class="text-muted fw-bold" style="font-size: 0.65rem;">#<%= index + 1 %></span>
+                                    <h6 class="fw-bold text-success mb-0" style="font-size: 0.92rem; line-height: 1.3; word-wrap: break-word;"><%= r.nama_program %></h6>
+                                </div>
+                                
+                                <!-- FORM STATUS -->
+                                <form action="/update-status/<%= r.id %>" method="POST" class="d-flex align-items-center flex-shrink-0" id="form-status-<%= r.id %>">
+                                    <select name="status_kehadiran" class="form-select form-select-sm fw-bold border rounded-pill shadow-sm status-select
+                                        <%= r.status_kehadiran === 'On Air' ? 'bg-danger text-white border-danger' : (r.status_kehadiran === 'Selesai' ? 'bg-secondary text-white border-secondary' : 'bg-success bg-opacity-10 text-success border-success') %>" 
+                                        onchange="handleStatusChange(this, '<%= r.id %>')">
+                                        <option value="Proses" <%= r.status_kehadiran === 'Proses' ? 'selected' : '' %>>Proses</option>
+                                        <option value="On Air" <%= r.status_kehadiran === 'On Air' ? 'selected' : '' %>>🔴 On Air</option>
+                                        <option value="Selesai" <%= r.status_kehadiran === 'Selesai' ? 'selected' : '' %>>Selesai</option>
+                                    </select>
+                                </form>
+                            </div>
+
+                            <div class="text-secondary small mb-2 mt-1" style="font-size: 0.76rem;">
+                                <i class="bi bi-music-note-beamed me-1 text-muted"></i><%= r.jenis_musik %> &bull; <i class="bi bi-clock ms-1 me-1 text-muted"></i><%= r.waktu %>
+                            </div>
+
+                            <div class="bg-light p-2 rounded-2 text-muted small d-flex align-items-center gap-1" style="font-size: 0.72rem;">
+                                <i class="bi bi-journal-text text-success"></i> <span><%= r.catatan_penyiar %></span>
+                            </div>
+                        </div>
+                    <% }) %>
+                <% } %>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TOMBOL TAMBAH JADWAL BULAT -->
+    <button type="button" class="fab-btn shadow" data-bs-toggle="modal" data-bs-target="#modalTambahJadwal" title="Tambah Jadwal">
+        <i class="bi bi-plus-lg fs-4"></i>
+    </button>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <div class="bottom-nav">
+        <a href="/profil-saya" class="nav-item-custom active" style="color: #1b6d47;">
+            <i class="bi bi-house-door-fill"></i>
+            Beranda
+        </a>
+        <a href="/program" class="nav-item-custom">
+            <i class="bi bi-journal-album"></i>
+            Program
+        </a>
+        <a href="/logout" class="nav-item-custom logout-btn">
+            <i class="bi bi-box-arrow-right"></i>
+            Logout
+        </a>
+    </div>
+
+    <!-- MODAL POP-UP FORM TAMBAH JADWAL -->
+    <div class="modal fade" id="modalTambahJadwal" tabindex="-1" aria-labelledby="modalTambahJadwalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content p-3">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-dark fs-6" id="modalTambahJadwalLabel">
+                        <i class="bi bi-calendar-plus text-success me-2"></i>Ambil Jadwal Siaran Baru
+                    </h5>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form action="/tambah-jadwal" method="POST" autocomplete="off">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">1. Pilih Tanggal Siaran</label>
+                            <input type="date" name="tanggal_siaran" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">2. Pilih Jam & Program Siaran</label>
+                            <select name="program_siaran_id" class="form-select" required>
+                                <option value="" disabled selected>-- Pilih Program Acara --</option>
+                                <% programList.forEach((prog) => { %>
+                                    <option value="<%= prog.id %>">
+                                        <%= prog.waktu %> — 📻 <%= prog.program_siaran %> (<%= prog.jenis_musik %>)
+                                    </option>
+                                <% }) %>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold text-secondary">Catatan / Keterangan Tambahan</label>
+                            <input type="text" name="catatan_penyiar" class="form-control" placeholder="Contoh: Membawa segmen khusus..." required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 text-white" style="background: linear-gradient(135deg, #1b6d47, #134e35);">Simpan Jadwal Ini</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL POP-UP FORM LAPORAN SELESAI -->
+    <div class="modal fade" id="modalLaporanSelesai" tabindex="-1" aria-labelledby="modalLaporanLabel" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 1.5rem;">
+                <!-- Header Modal Estetik (Hijau Botol) -->
+                <div class="p-4 text-white" style="background: linear-gradient(135deg, #134e35, #1b6d47);">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <h5 class="modal-title fw-bold fs-6 mb-0">
+                            <i class="bi bi-clipboard-check-fill me-2 text-warning"></i>Absensi & Laporan
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close" onclick="batalSelesai()"></button>
+                    </div>
+                    <p class="text-white-50 small mb-0" style="font-size: 0.75rem;">Unggah laporan teks dan foto dokumentasi.</p>
+                </div>
+
+                <div class="modal-body p-4 bg-white">
+                    <form id="formSubmitLaporan" method="POST" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">1. Unggah File Laporan (.pdf, .docx)</label>
+                            <input type="file" name="file_laporan" class="form-control" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small text-secondary">2. Unggah Foto Bukti Siaran</label>
+                            <input type="file" name="foto_siaran" class="form-control" accept="image/*" required>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-light w-50 border py-2 text-secondary fw-semibold" data-bs-dismiss="modal" onclick="batalSelesai()" style="border-radius: 0.75rem;">Batal</button>
+                            <!-- Tombol ini saat diklik mengirim file dan mematikan radio otomatis -->
+                            <button type="submit" class="btn btn-success w-50 text-white fw-bold py-2" style="background: linear-gradient(135deg, #1b6d47, #134e35); border: none; border-radius: 0.75rem;" onclick="matikanRadioSaatSubmit()">Kirim & Selesai</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT INTERAKTIF AMAN 100% -->
+    <script>
+        let selectedRiwayatId = null;
+
+        // Fungsi men-trigger form Selesai tanpa pindah halaman
+        function handleStatusChange(selectElement, riwayatId) {
+            const selectedValue = selectElement.value;
+            
+            if (selectedValue === 'Selesai') {
+                selectedRiwayatId = riwayatId;
+                document.getElementById('formSubmitLaporan').action = `/submit-laporan/${riwayatId}`;
+                
+                // Eksekusi Pop-up Modal secara AMAN agar script audio di bawahnya tetap hidup
+                const modalElement = document.getElementById('modalLaporanSelesai');
+                const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+                modal.show();
+            } else {
+                document.getElementById(`form-status-${riwayatId}`).submit();
+            }
+        }
+
+        function batalSelesai() {
+            if (selectedRiwayatId) {
+                const selectEl = document.querySelector(`#form-status-${selectedRiwayatId} select`);
+                if (selectEl) selectEl.value = 'Proses';
+            }
+        }
+
+        function matikanRadioSaatSubmit() {
+            if (isStreamPlaying) {
+                audioStream.pause();
+                isStreamPlaying = false;
+            }
+        }
+
+        // ==========================================
+        // KODE AUDIO ASLI (JANGAN DIUBAH SAMA SEKALI)
+        // ==========================================
+        const radioStreamUrl = 'https://live.jbradio.jogjabelajar.org/stream'; 
+        const audioStream = new Audio(radioStreamUrl);
+        audioStream.preload = 'none'; // Mencegah buffer berat di awal
+        let isStreamPlaying = false;
+
+        function toggleLiveAudio() {
+            const icon = document.getElementById('streamIcon');
+            
+            if (!isStreamPlaying) {
+                audioStream.play().then(() => {
+                    icon.classList.remove('bi-volume-up-fill');
+                    icon.classList.add('bi-pause-fill');
+                    isStreamPlaying = true;
+                }).catch(e => {
+                    alert('Gagal memutar siaran langsung. Sentuh layar sekali lagi!');
+                    console.error(e);
+                });
+            } else {
+                audioStream.pause();
+                icon.classList.remove('bi-pause-fill');
+                icon.classList.add('bi-volume-up-fill');
+                isStreamPlaying = false;
+            }
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

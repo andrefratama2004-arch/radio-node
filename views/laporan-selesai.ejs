@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan & Absensi Siaran — Radio Tekkomdik</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f4f7fa; font-family: system-ui, -apple-system, sans-serif; }
+        .header-card { background: linear-gradient(135deg, #134e35, #1b6d47); color: white; border-radius: 1.5rem; padding: 2rem 1.5rem; }
+        .card { border: none; border-radius: 1.25rem; box-shadow: 0 0.5rem 1.25rem rgba(0,0,0,0.04); }
+        .btn-success { background: #1b6d47; border: none; }
+        .pulse-dot {
+            width: 8px; height: 8px; background-color: #22c55e; border-radius: 50%; display: inline-block;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+    </style>
+</head>
+<body class="py-4">
+    <div class="container" style="max-width: 600px;">
+        
+        <!-- HEADER -->
+        <div class="header-card mb-4 text-center">
+            <h4 class="fw-bold mb-1"><i class="bi bi-clipboard-check-fill me-2"></i>Absensi & Laporan Siaran</h4>
+            <p class="text-white-50 small mb-0">Unggah laporan teks dan foto dokumentasi untuk menyelesaikan jadwal siaran Anda.</p>
+        </div>
+
+        <!-- MINI PLAYER DI HALAMAN LAPORAN (AGAR MUSIK BISA TETAP DIPUTAR / DIKONTROL) -->
+        <div class="card p-3 mb-3 bg-white border shadow-sm">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-0.5 rounded-pill fw-bold" style="font-size: 0.65rem;">
+                        <span class="pulse-dot me-1"></span> LIVE AUDIO
+                    </span>
+                    <span class="text-muted small">Dengarkan siaran sambil isi laporan</span>
+                </div>
+                <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" id="btnPlayStream" style="width: 35px; height: 35px; cursor: pointer; background-color: #1b6d47 !important;" onclick="toggleLiveAudio()" title="Putar/Hentikan Siaran">
+                    <i class="bi bi-volume-up-fill fs-6" id="streamIcon"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- FORM UPLOAD LAPORAN -->
+        <div class="card p-4">
+            <form action="/submit-laporan/<%= riwayat.id %>" method="POST" enctype="multipart/form-data">
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small text-secondary">1. Unggah File Laporan / Catatan (Format Dokumen/Teks)</label>
+                    <input type="file" name="file_laporan" class="form-control" required>
+                    <div class="form-text small">Contoh: Word, PDF, atau Text (.txt, .pdf, .docx)</div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold small text-secondary">2. Unggah Foto Bukti Pas Siaran</label>
+                    <input type="file" name="foto_siaran" class="form-control" accept="image/*" required>
+                    <div class="form-text small">Foto saat Anda berada di studio atau memandu siaran.</div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a href="/profil-saya" class="btn btn-light w-50 border">Batal</a>
+                    <button type="submit" class="btn btn-success w-50 text-white fw-bold" onclick="stopAudioBeforeSubmit()">Kirim Laporan & Selesai</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCRIPT AUDIO PERSISTEN DENGAN LOCALSTORAGE -->
+    <script>
+        const radioStreamUrl = 'https://stream-node0.rri.go.id/streaming/14/9014/kbrn.mp3';
+        
+        // Cek apakah audio sedang aktif di session/localStorage sebelumnya
+        let isStreamPlaying = localStorage.getItem('radioPlaying') === 'true';
+        let audioStream = window.opener ? null : new Audio(radioStreamUrl); 
+        // Agar audio tidak terputus mutlak jika dipindah, tapi karena ini navigasi halaman standar HTML, 
+        // kita bisa atur status penyimpanannya:
+        
+        // Inisialisasi status pemutar berdasarkan memory lokal
+        const sharedAudio = window.parent.audioGlobal || new Audio(radioStreamUrl);
+
+        function toggleLiveAudio() {
+            const icon = document.getElementById('streamIcon');
+            
+            if (sharedAudio.paused) {
+                sharedAudio.play().then(() => {
+                    icon.classList.remove('bi-volume-up-fill');
+                    icon.classList.add('bi-pause-fill');
+                    localStorage.setItem('radioPlaying', 'true');
+                }).catch(e => {
+                    alert('Gagal memutar siaran. Ketuk sekali lagi!');
+                });
+            } else {
+                sharedAudio.pause();
+                icon.classList.remove('bi-pause-fill');
+                icon.classList.add('bi-volume-up-fill');
+                localStorage.setItem('radioPlaying', 'false');
+            }
+        }
+
+        // Matikan audio secara bersih saat tombol submit laporan diklik
+        function stopAudioBeforeSubmit() {
+            if (sharedAudio) {
+                sharedAudio.pause();
+                localStorage.setItem('radioPlaying', 'false');
+            }
+        }
+
+        // Sinkronisasi ikon saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            const icon = document.getElementById('streamIcon');
+            if (!sharedAudio.paused) {
+                icon.classList.remove('bi-volume-up-fill');
+                icon.classList.add('bi-pause-fill');
+            }
+        });
+    </script>
+</body>
+</html>

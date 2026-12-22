@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JB Radio - Studio On-Air Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0b0f19; color: #ffffff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .glow-card { box-shadow: 0 0 30px rgba(16, 185, 129, 0.25); border: 2px solid rgba(16, 185, 129, 0.5); }
+        
+        /* Animasi Equalizer Gelombang Suara */
+        @keyframes soundWave {
+            0% { height: 8px; }
+            50% { height: 35px; }
+            100% { height: 8px; }
+        }
+        .bar-1 { animation: soundWave 0.8s infinite ease-in-out; }
+        .bar-2 { animation: soundWave 0.5s infinite ease-in-out 0.2s; }
+        .bar-3 { animation: soundWave 0.7s infinite ease-in-out 0.1s; }
+        .bar-4 { animation: soundWave 0.6s infinite ease-in-out 0.3s; }
+
+        /* Animasi Garis Sinyal Berjalan */
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        .signal-line { animation: pulseGlow 2s infinite ease-in-out; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 md:p-6 pb-20">
+
+    <!-- HEADER -->
+    <header class="flex flex-col md:flex-row justify-between items-center border-b border-gray-800 pb-4 gap-4">
+        <div class="flex items-center space-x-4">
+            <!-- LOGO RESMI RADIO -->
+            <div class="bg-gray-900/80 border border-emerald-500/40 px-3 py-1.5 rounded-2xl flex items-center shadow-lg">
+                <img src="/images/jbradio-logo.png" alt="JB Radio Logo" class="h-8 md:h-10 object-contain" onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='block';">
+                <span id="fallback-logo" class="text-emerald-400 font-extrabold text-lg tracking-wider" style="display:none;">JB RADIO</span>
+            </div>
+            <span class="text-gray-400 text-sm md:text-lg text-center md:text-left font-medium">LAYAR MONITOR SIARAN LANGSUNG</span>
+        </div>
+        <div id="live-clock" class="text-3xl md:text-4xl font-mono font-bold text-emerald-400">
+            00:00:00
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 my-6 items-stretch">
+        
+        <!-- KOLOM KIRI (Sedang Mengudara - Dipercantik dengan Hiasan & Ornamen Studio) -->
+        <div class="lg:col-span-5 glow-card bg-gray-900/90 rounded-3xl p-6 md:p-8 relative flex flex-col justify-between">
+            
+            <!-- BAGIAN ATAS: Header & Equalizer Live -->
+            <div>
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-emerald-400 text-xs font-semibold uppercase tracking-widest flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        SEDANG MENGUDARA
+                    </span>
+                    <div class="flex items-center space-x-3">
+                        <div class="flex items-end space-x-1 h-7 bg-black/40 px-3 py-1 rounded-full border border-emerald-500/30">
+                            <div class="w-1 bg-emerald-400 rounded-full bar-1"></div>
+                            <div class="w-1 bg-emerald-400 rounded-full bar-2"></div>
+                            <div class="w-1 bg-emerald-400 rounded-full bar-3"></div>
+                            <div class="w-1 bg-emerald-400 rounded-full bar-4"></div>
+                        </div>
+                        <div class="bg-red-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full animate-pulse flex items-center space-x-2">
+                            <span class="w-2.5 h-2.5 bg-white rounded-full"></span>
+                            <span class="tracking-wider">LIVE</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Hiasan Garis Sinyal Digital di Atas -->
+                <div class="w-full h-[2px] bg-gradient-to-r from-emerald-500/0 via-emerald-500/50 to-emerald-500/0 signal-line mb-4"></div>
+            </div>
+            
+            <!-- BAGIAN TENGAH: Konten Utama Acara -->
+            <div class="space-y-4 my-auto py-2">
+                <!-- Badge Pukul & Hitung Mundur -->
+                <div class="flex flex-wrap gap-2">
+                    <span id="current-time-badge" class="bg-emerald-950 text-emerald-300 px-3.5 py-1.5 rounded-lg text-sm font-mono border border-emerald-800">
+                        Pukul: --.--
+                    </span>
+                    <span id="countdown-badge" class="bg-amber-950/80 text-amber-300 px-3.5 py-1.5 rounded-lg text-sm font-mono border border-amber-800/80">
+                        Sisa Waktu: Menghitung...
+                    </span>
+                </div>
+
+                <div>
+                    <h1 id="current-show" class="text-2xl lg:text-3xl font-extrabold text-white leading-snug mb-2 break-words">
+                        Memuat Acara...
+                    </h1>
+                    <p class="text-base lg:text-lg text-gray-300 flex items-center space-x-2">
+                        <span>🎙️ Penyiar:</span> 
+                        <strong id="current-announcer" class="text-emerald-400 ml-1">Belum Ditentukan</strong>
+                    </p>
+                </div>
+            </div>
+
+            <!-- BAGIAN BAWAH: Hiasan & Info Tambahan Pengisi Ruang Kosong -->
+            <div>
+                <!-- Hiasan Garis Sinyal Digital di Bawah -->
+                <div class="w-full h-[2px] bg-gradient-to-r from-emerald-500/0 via-emerald-500/50 to-emerald-500/0 signal-line mb-4"></div>
+
+                <div class="flex justify-between items-center text-gray-400 text-sm bg-black/30 px-4 py-3 rounded-2xl border border-gray-800">
+                    <p id="current-genre" class="truncate">🎵 Genre: -</p>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span class="text-xs text-emerald-400 font-semibold">Studio Utama</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- KOLOM KANAN (7 Kolom - Daftar Jadwal) -->
+        <div class="lg:col-span-7 bg-gray-900/50 border border-gray-800 rounded-3xl p-4 md:p-6 flex flex-col justify-between">
+            <h2 class="text-gray-400 text-sm font-semibold uppercase tracking-widest mb-4">DAFTAR JADWAL & PROGRAM SIARAN HARI INI</h2>
+            
+            <div class="space-y-3 overflow-y-auto pr-1 max-h-[55vh] lg:max-h-[60vh]" id="schedule-list-container">
+                <% if (programList && programList.length > 0) { %>
+                    <% programList.forEach((item, index) => { %>
+                        <div class="schedule-item flex flex-col sm:flex-row items-start sm:items-center justify-between bg-gray-800/60 p-3.5 md:p-4 rounded-2xl border border-gray-700/60 transition-all duration-300 gap-3 sm:gap-0" data-waktu="<%= item.jam_tayang %>" data-acara="<%= item.nama_acara %>" data-penyiar="<%= item.penyiar && item.penyiar.trim() !== '' ? item.penyiar : 'Belum Ditentukan' %>" data-genre="<%= item.jenis_musik || 'Edukasi & Hiburan' %>">
+                            <div class="flex items-center space-x-3 md:space-x-4 min-w-0 pr-0 sm:pr-4 w-full sm:w-auto">
+                                <div class="bg-gray-700 text-emerald-400 font-mono font-bold px-3 py-2 rounded-xl text-xs md:text-sm shrink-0">
+                                    #<%= index + 1 %>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <h3 class="text-sm md:text-base lg:text-lg font-bold text-white break-words leading-tight">
+                                        <%= item.nama_acara %>
+                                    </h3>
+                                    <p class="text-xs md:text-sm text-gray-400 flex items-center space-x-1 mt-1 truncate">
+                                        <span>🎙️ <%= item.penyiar && item.penyiar.trim() !== '' ? item.penyiar : 'Belum Ditentukan' %></span>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0 w-full sm:w-auto flex justify-end sm:block">
+                                <span class="bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 px-3 py-1.5 rounded-xl font-mono text-xs md:text-sm font-semibold whitespace-nowrap">
+                                    <%= item.jam_tayang %>
+                                </span>
+                            </div>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <p class="text-gray-500 italic text-center py-10">Belum ada jadwal program siaran.</p>
+                <% } %>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER: RUNNING TEXT STICKY DI LAPISAN PALING DEPAN -->
+    <footer class="fixed bottom-0 left-0 right-0 z-50 bg-gray-950/90 backdrop-blur-md border-t border-emerald-500/30 px-4 py-2.5 flex items-center shadow-2xl">
+        <div class="max-w-7xl mx-auto w-full flex items-center overflow-hidden">
+            <span class="bg-emerald-600 text-black text-[10px] md:text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider shrink-0 mr-3 shadow">INFO STUDIO</span>
+            <div class="overflow-hidden whitespace-nowrap w-full">
+                <p class="inline-block text-gray-200 text-xs md:text-sm font-medium" style="display: inline-block; padding-left: 100%; animation: marquee 25s linear infinite;">
+                    Selamat datang di Studio JB Radio Tekkomdik &bull; Patuhi selalu protokol studio &bull; Tetap mengudara dengan kualitas HD jernih &bull; Kirimkan sapaan dan request lagu melalui aplikasi mobile JB Radio!
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- CSS TAMBAHAN UNTUK RUNNING TEXT & FIXED FOOTER -->
+    <style>
+        @keyframes marquee {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-100%, 0); }
+        }
+    </style>
+
+    <!-- SCRIPT UTAMA: JAM & SINKRONISASI JADWAL -->
+    <script>
+        let activeEndTime = null;
+
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            
+            const clockEl = document.getElementById('live-clock');
+            if (clockEl) {
+                clockEl.innerText = `${hours}:${minutes}:${seconds}`;
+            }
+
+            if (activeEndTime) {
+                const [endHours, endMinutes] = activeEndTime.split(':').map(Number);
+                const currentTotalSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+                const endTotalSeconds = endHours * 3600 + endMinutes * 60;
+                
+                const diffSeconds = endTotalSeconds - currentTotalSeconds;
+                const countdownEl = document.getElementById('countdown-badge');
+                if (countdownEl) {
+                    if (diffSeconds > 0) {
+                        const remMins = Math.floor(diffSeconds / 60);
+                        const remSecs = diffSeconds % 60;
+                        countdownEl.innerText = `Sisa Waktu: ${remMins}m ${remSecs}s lagi`;
+                    } else {
+                        countdownEl.innerText = `Sesi Siaran Telah Berakhir`;
+                    }
+                }
+            }
+        }
+
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function setInitialLiveShow() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const currentTimeStr = `${hours}:${minutes}`;
+
+            const items = document.querySelectorAll('.schedule-item');
+            let foundActive = false;
+
+            items.forEach(item => {
+                const waktuRange = item.getAttribute('data-waktu');
+                if (waktuRange) {
+                    const parts = waktuRange.replace(/\./g, ':').split('-');
+                    if (parts.length === 2) {
+                        const start = parts[0].trim();
+                        const end = parts[1].trim();
+
+                        if (currentTimeStr >= start && currentTimeStr <= end) {
+                            foundActive = true;
+                            item.classList.add('border-emerald-500', 'bg-emerald-950/40', 'glow-card');
+                            
+                            activeEndTime = end;
+                            document.getElementById('current-time-badge').innerText = `Pukul: ${waktuRange}`;
+                            document.getElementById('current-show').innerText = item.getAttribute('data-acara');
+                            
+                            const penyiarVal = item.getAttribute('data-penyiar');
+                            document.getElementById('current-announcer').innerText = (penyiarVal && penyiarVal.trim() !== '') ? penyiarVal : 'Belum Ditentukan';
+                            
+                            document.getElementById('current-genre').innerText = `🎵 Genre / Musik: ${item.getAttribute('data-genre')}`;
+                        }
+                    }
+                }
+            });
+
+            if (!foundActive && items.length > 0) {
+                const firstItem = items[0];
+                firstItem.classList.add('border-emerald-500', 'bg-emerald-950/40', 'glow-card');
+                const waktuRange = firstItem.getAttribute('data-waktu');
+                const parts = waktuRange.replace(/\./g, ':').split('-');
+                if (parts.length === 2) activeEndTime = parts[1].trim();
+
+                document.getElementById('current-time-badge').innerText = `Pukul: ${waktuRange}`;
+                document.getElementById('current-show').innerText = firstItem.getAttribute('data-acara');
+                
+                const penyiarVal = firstItem.getAttribute('data-penyiar');
+                document.getElementById('current-announcer').innerText = (penyiarVal && penyiarVal.trim() !== '') ? penyiarVal : 'Belum Ditentukan';
+                
+                document.getElementById('current-genre').innerText = `🎵 Genre / Musik: ${firstItem.getAttribute('data-genre')}`;
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setInitialLiveShow();
+        });
+
+        setTimeout(() => { location.reload(); }, 180000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+MobileJBRadio/node_modules/
+
+# Environment & secrets
+.env
+.env.local
+MobileJBRadio/.env
+MobileJBRadio/.env.local
+
+# Expo & build outputs
+MobileJBRadio/.expo/
+MobileJBRadio/dist/
+MobileJBRadio/web-build/
+MobileJBRadio/android/.gradle/
+MobileJBRadio/android/build/
+MobileJBRadio/android/app/build/
+MobileJBRadio/ios/build/
+
+# Uploaded user files (keep directory structure only)
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

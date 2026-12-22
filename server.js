@@ -1,0 +1,833 @@
+// ==========================================
+// 1. INISIALISASI & KONFIGURASI UTAMA
+// ==========================================
+const express = require('express');
+const mysql = require('mysql2');
+const session = require('express-session'); 
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+const cors = require('cors'); 
+
+const app = express();
+const port = 3000;
+
+app.use(cors()); 
+app.use(express.json({ limit: '50mb' })); 
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(express.static('public'));
+app.set('view engine', 'ejs');
+
+app.use(session({
+    secret: 'rahasia-negara-tekkomdik',
+    resave: false,
+    saveUninitialized: true
+}));
+
+const uploadDir = path.join(__dirname, 'public', 'uploads');
+if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+}
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => { cb(null, uploadDir); },
+    filename: (req, file, cb) => { cb(null, Date.now() + path.extname(file.originalname)); }
+});
+const upload = multer({ storage: storage });
+
+const db = mysql.createConnection({
+    host: 'localhost',
+    user: 'root',
+    password: '',
+    database: 'tekkomdik_radio'
+});
+
+db.connect((err) => {
+    if (err) return console.error('Gagal connect:', err);
+    console.log('Mantap! Berhasil terhubung ke database tekkomdik_radio.');
+});
+
+// Rute untuk Halaman Monitor TV On-Air (Digital Signage) - Update Urutan Terbaru
+app.get('/on-air-display', (req, res) => {
+    // Mengambil semua program siaran dan menyandingkannya dengan penyiar yang bertugas
+    const query = `
+        SELECT 
+            ps.id,
+            ps.program_siaran AS nama_acara,
+            ps.waktu AS jam_tayang,
+            ps.jenis_musik,
+            COALESCE(p.nama, 'Belum Ditentukan') AS penyiar
+        FROM program_siaran ps
+        LEFT JOIN jadwal j ON ps.id = j.program_siaran_id AND j.tanggal_siaran = CURDATE()
+        LEFT JOIN pengguna p ON j.pengguna_id = p.id
+        ORDER BY ps.waktu ASC
+    `;
+    
+    db.query(query, (err, results) => {
+        if (err) {
+            console.error("Gagal mengambil data on-air display:", err);
+            results = [];
+        }
+        
+        res.render('on-air-display', { programList: results });
+    });
+});
+
+// =====================================================================
+// Menampilkan Halaman Form Ulasan (Frontend EJS)
+// =====================================================================
+app.get('/ulasan-kunjungan', (req, res) => {
+    // Memanggil file views/kunjungan.ejs
+    res.render('kunjungan'); 
+});
+
+// =====================================================================
+// Endpoint khusus untuk menerima & menyimpan ulasan (Backend API)
+// =====================================================================
+app.post('/api/feedback', (req, res) => {
+    const { nama, instansi, rating, saran } = req.body;
+
+    // Validasi input untuk mencegah data kosong masuk ke database
+    if (!nama || !instansi || !rating || !saran) {
+        return res.status(400).json({ 
+            success: false, 
+            message: 'Peringatan: Semua kolom wajib diisi!' 
+        });
+    }
+
+    const query = 'INSERT INTO feedbacks (nama, instansi, rating, saran) VALUES (?, ?, ?, ?)';
+    
+    db.query(query, [nama, instansi, rating, saran], (err, result) => {
+        if (err) {
+            console.error('Error menyimpan ulasan:', err);
+            return res.status(500).json({ 
+                success: false, 
+                message: 'Terjadi kesalahan sistem, gagal menyimpan ulasan.' 
+            });
+        }
+        
+        res.status(201).json({ 
+            success: true, 
+            message: 'Terima kasih! Ulasan kunjungan berhasil direkam.' 
+        });
+    });
+});
+
+// ==========================================
+// 2. KUMPULAN JALUR AUTENTIKASI WEB (LOGIN & REGISTER)
+// ==========================================
+app.get('/login', (req, res) => {
+    res.render('login', { pesan: null });
+});
+
+app.post('/login', (req, res) => {
+    const { nama, password } = req.body;
+    const sql = 'SELECT * FROM pengguna WHERE nama = ? AND password = ?';
+    db.query(sql, [nama, password], (err, results) => {
+        if (err) return res.send('Terjadi kesalahan sistem: ' + err.message);
+
+        if (results.length > 0) {
+            req.session.user = results[0];
+            if (results[0].role === 'admin') {
+                res.redirect('/admin');
+            } else {
+                res.redirect('/profil-saya');
+            }
+        } else {
+            res.render('login', { pesan: 'Nama atau Password salah, bro!' });
+        }
+    });
+});
+
+app.get('/register', (req, res) => {
+    res.render('register', { pesan: null });
+});
+
+app.post('/register', (req, res) => {
+    const { nama, universitas, password, tanggal_mulai, tanggal_selesai } = req.body;
+    const role = 'user';
+    const sql = `INSERT INTO pengguna (nama, universitas, password, role, tanggal_mulai, tanggal_selesai, target_siaran, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), NOW())`;
+
+    db.query(sql, [nama, universitas, password, role, tanggal_mulai, tanggal_selesai], (err, result) => {
+        if (err) return res.render('register', { pesan: 'Gagal mendaftar: ' + err.message });
+        res.redirect('/login');
+    });
+});
+
+app.get('/logout', (req, res) => {
+    req.session.destroy(() => { res.redirect('/login'); });
+});
+
+
+// ==========================================
+// 3. KUMPULAN JALUR ADMIN & MANAJEMEN DATA WEB
+// ==========================================
+app.get('/', (req, res) => {
+    db.query('SELECT * FROM pengguna', (err, results) => {
+        if (err) return res.send('Error: ' + err.message);
+        res.render('index', { penyiar: results });
+    });
+});
+
+app.get('/admin', (req, res) => {
+    if (!req.session.user || req.session.user.role !== 'admin') return res.redirect('/login');
+
+    db.query('SELECT COUNT(*) AS total FROM pengguna', (err1, result1) => {
+        const totalPenyiar = err1 ? 0 : result1[0].total;
+        db.query('SELECT COUNT(DISTINCT universitas) AS total_kampus FROM pengguna WHERE universitas IS NOT NULL AND universitas != "-"', (err2, result2) => {
+            const totalKampus = err2 ? 0 : result2[0].total_kampus;
+            db.query('SELECT * FROM pengguna ORDER BY created_at DESC LIMIT 5', (err3, result3) => {
+                res.render('dashboard', { total: totalPenyiar, kampus: totalKampus, penyiarTerbaru: err3 ? [] : result3 });
+            });
+        });
+    });
+});
+
+app.get('/tambah', (req, res) => {
+    res.render('tambah');
+});
+
+app.post('/tambah', (req, res) => {
+    const { nama, universitas, password, role, tanggal_mulai, tanggal_selesai } = req.body;
+    const sql = `INSERT INTO pengguna (nama, universitas, password, role, tanggal_mulai, tanggal_selesai, target_siaran, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), NOW())`;
+    
+    db.query(sql, [nama, universitas, password, role, tanggal_mulai, tanggal_selesai], (err, result) => {
+        if (err) return res.send('Gagal menyimpan data: ' + err.message);
+        res.redirect('/');
+    });
+});
+
+app.get('/admin/laporan', (req, res) => {
+    if (!req.session.user || req.session.user.role !== 'admin') return res.redirect('/login');
+    
+    const sql = `
+        SELECT riwayat_siaran.*, 
+               pengguna.nama AS nama_penyiar, 
+               COALESCE(ps.program_siaran, 'Belum Pilih Program') AS nama_program, 
+               COALESCE(ps.waktu, '-') AS waktu 
+        FROM riwayat_siaran 
+        JOIN pengguna ON riwayat_siaran.pengguna_id = pengguna.id 
+        LEFT JOIN jadwal j ON riwayat_siaran.jadwal_id = j.id
+        LEFT JOIN program_siaran ps ON j.program_siaran_id = ps.id 
+        ORDER BY riwayat_siaran.updated_at DESC
+    `;
+
+    db.query(sql, (err, results) => {
+        if (err) console.log("Error Query Admin Laporan:", err);
+        res.render('admin-laporan', { laporanList: err ? [] : results });
+    });
+});
+
+
+// ==========================================
+// 4. KUMPULAN JALUR USER / PENYIAR WEB
+// ==========================================
+app.get('/profil-saya', (req, res) => {
+    if (!req.session.user) return res.redirect('/login');
+    const userId = req.session.user.id;
+
+    db.query('SELECT * FROM pengguna WHERE id = ?', [userId], (errUser, userResults) => {
+        if (errUser || userResults.length === 0) return res.redirect('/login');
+
+        db.query('SELECT * FROM program_siaran', (errProg, programList) => {
+            const sqlRiwayat = `SELECT riwayat_siaran.*, program_siaran.program_siaran AS nama_program, program_siaran.waktu, program_siaran.jenis_musik FROM riwayat_siaran JOIN program_siaran ON riwayat_siaran.jadwal_id = program_siaran.id WHERE riwayat_siaran.pengguna_id = ?`;
+
+            db.query(sqlRiwayat, [userId], (errRiwayat, riwayatList) => {
+                let sedangOnAir = (riwayatList || []).find(r => r.status_kehadiran === 'On Air');
+
+                const sqlGlobal = `SELECT DATE_FORMAT(j.tanggal_siaran, '%Y-%m-%d') as tanggal, p.nama AS nama_penyiar, ps.id AS program_id FROM jadwal j JOIN pengguna p ON j.pengguna_id = p.id JOIN program_siaran ps ON j.program_siaran_id = ps.id WHERE j.status = 'Terjadwal'`;
+                
+                db.query(sqlGlobal, (errGlobal, jadwalGlobal) => {
+                    res.render('profil-user', { 
+                        user: userResults[0], 
+                        programList: programList || [],
+                        riwayatList: riwayatList || [],
+                        sedangOnAir: sedangOnAir,
+                        jadwalGlobal: jadwalGlobal || [] 
+                    });
+                });
+            });
+        });
+    });
+});
+
+app.post('/tambah-jadwal', (req, res) => {
+    if (!req.session.user) return res.redirect('/login');
+
+    const userId = req.session.user.id;
+    const { tanggal_siaran, program_siaran_id, catatan_penyiar } = req.body;
+    const status_kehadiran = 'Pending'; 
+
+    const checkSql = `SELECT * FROM jadwal WHERE tanggal_siaran = ? AND program_siaran_id = ? AND status = 'Terjadwal'`;
+    db.query(checkSql, [tanggal_siaran, program_siaran_id], (errCheck, resultsCheck) => {
+        if (errCheck) return res.send('Error sistem saat ngecek jadwal: ' + errCheck.message);
+
+        if (resultsCheck.length > 0) {
+            return res.send(`
+                <script>
+                    alert('🚨 WADUH BENTROK! Slot jadwal di tanggal dan jam tersebut sudah diambil penyiar lain.');
+                    window.location.href = '/profil-saya';
+                </script>
+            `);
+        }
+
+        const sqlJadwal = `INSERT INTO jadwal (pengguna_id, program_siaran_id, tanggal_siaran, status, created_at, updated_at) VALUES (?, ?, ?, 'Pending', NOW(), NOW())`;
+        db.query(sqlJadwal, [userId, program_siaran_id, tanggal_siaran], (errJadwal, resultJadwal) => {
+            if (errJadwal) return res.send('Gagal membuat jadwal master: ' + errJadwal.message);
+
+            const jadwalBaruId = resultJadwal.insertId;
+            const catatanFinal = `Tgl: ${tanggal_siaran} | ${catatan_penyiar}`;
+            const sqlRiwayat = `INSERT INTO riwayat_siaran (jadwal_id, pengguna_id, catatan_penyiar, status_kehadiran, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())`;
+
+            db.query(sqlRiwayat, [jadwalBaruId, userId, catatanFinal, status_kehadiran], (errRiwayat) => {
+                if (errRiwayat) return res.send('Gagal mencatat riwayat: ' + errRiwayat.message);
+                res.redirect('/profil-saya');
+            });
+        });
+    });
+});
+
+app.post('/update-status/:id', (req, res) => {
+    if (!req.session.user) return res.redirect('/login');
+    const riwayatId = req.params.id;
+    const { status_kehadiran } = req.body;
+    const userId = req.session.user.id;
+
+    if (status_kehadiran === 'Selesai') return res.redirect(`/laporan-selesai/${riwayatId}`);
+
+    if (status_kehadiran === 'On Air') {
+        db.query('UPDATE riwayat_siaran SET status_kehadiran = "Selesai" WHERE pengguna_id = ? AND status_kehadiran = "On Air"', [userId], () => {
+            eksekusiUpdate(riwayatId, status_kehadiran, userId, res);
+        });
+    } else {
+        eksekusiUpdate(riwayatId, status_kehadiran, userId, res);
+    }
+});
+
+function eksekusiUpdate(riwayatId, status_kehadiran, userId, res) {
+    db.query(`UPDATE riwayat_siaran SET status_kehadiran = ?, updated_at = NOW() WHERE id = ? AND pengguna_id = ?`, [status_kehadiran, riwayatId, userId], (err) => {
+        if (err) return res.send('Gagal memperbarui status: ' + err.message);
+        res.redirect('/profil-saya');
+    });
+}
+
+app.get('/laporan-selesai/:id', (req, res) => {
+    if (!req.session.user) return res.redirect('/login');
+    db.query('SELECT * FROM riwayat_siaran WHERE id = ?', [req.params.id], (err, results) => {
+        if (err || results.length === 0) return res.redirect('/profil-saya');
+        res.render('laporan-selesai', { riwayat: results[0] });
+    });
+});
+
+app.post('/submit-laporan/:id', upload.fields([{ name: 'file_laporan', maxCount: 1 }]), (req, res) => {
+    if (!req.session.user) return res.redirect('/login');
+    
+    const fileLaporan = req.files['file_laporan'] ? req.files['file_laporan'][0].filename : null;
+
+    db.query(`UPDATE riwayat_siaran SET status_kehadiran = 'Selesai', file_laporan = ?, updated_at = NOW() WHERE id = ?`, [fileLaporan, req.params.id], (err) => {
+        if (err) return res.send('Gagal menyimpan laporan: ' + err.message);
+        res.redirect('/profil-saya');
+    });
+});
+
+
+// ==========================================
+// 5. KUMPULAN JALUR PROGRAM SIARAN (WEB)
+// ==========================================
+app.get('/program', (req, res) => {
+    db.query('SELECT * FROM program_siaran', (err, results) => {
+        if (err) return res.send('Error: ' + err.message);
+        res.render('program', { program: results });
+    });
+});
+
+
+// ==========================================
+// 6. KUMPULAN JALUR REST API (KHUSUS EXPO REACT NATIVE)
+// ==========================================
+
+app.post('/api/login', (req, res) => {
+    const { nama, password } = req.body;
+    const sql = 'SELECT * FROM pengguna WHERE nama = ? AND password = ?';
+    
+    db.query(sql, [nama, password], (err, results) => {
+        if (err) return res.status(500).json({ status: 'error', pesan: err.message });
+
+        if (results.length > 0) {
+            res.json({ status: 'sukses', pesan: 'Login berhasil!', data: results[0] });
+        } else {
+            res.status(401).json({ status: 'gagal', pesan: 'Nama atau Password salah' });
+        }
+    });
+});
+
+app.post('/api/admin/tambah-jadwal', (req, res) => {
+  const { pengguna_id, tanggal_siaran, program_siaran_id } = req.body;
+  if (!pengguna_id || !tanggal_siaran || !program_siaran_id) {
+    return res.status(400).json({ status: 'gagal', pesan: 'Semua kolom wajib diisi!' });
+  }
+
+  const checkSql = `SELECT * FROM jadwal WHERE tanggal_siaran = ? AND program_siaran_id = ? AND status = 'Terjadwal'`;
+  db.query(checkSql, [tanggal_siaran, program_siaran_id], (errCheck, resultsCheck) => {
+    if (errCheck) return res.status(500).json({ status: 'error', pesan: errCheck.message });
+
+    if (resultsCheck.length > 0) {
+      return res.json({ status: 'gagal', pesan: 'Slot jadwal di tanggal dan program tersebut sudah terisi!' });
+    }
+
+    const sqlJadwal = `INSERT INTO jadwal (pengguna_id, program_siaran_id, tanggal_siaran, status, created_at, updated_at) VALUES (?, ?, ?, 'Terjadwal', NOW(), NOW())`;
+    db.query(sqlJadwal, [pengguna_id, program_siaran_id, tanggal_siaran], (errJadwal, resultJadwal) => {
+      if (errJadwal) return res.status(500).json({ status: 'error', pesan: errJadwal.message });
+
+      const jadwalBaruId = resultJadwal.insertId;
+      const sqlRiwayat = `INSERT INTO riwayat_siaran (jadwal_id, pengguna_id, catatan_penyiar, status_kehadiran, created_at, updated_at) VALUES (?, ?, 'Ditetapkan oleh Admin', 'Proses', NOW(), NOW())`;
+
+      db.query(sqlRiwayat, [jadwalBaruId, pengguna_id], (errRiwayat) => {
+        if (errRiwayat) return res.status(500).json({ status: 'error', pesan: errRiwayat.message });
+        res.json({ status: 'sukses', pesan: 'Jadwal berhasil ditetapkan oleh admin!' });
+      });
+    });
+  });
+});
+
+app.get('/api/admin/penyiar-list', (req, res) => {
+  const query = "SELECT id, nama, universitas FROM pengguna WHERE role = 'user' ORDER BY nama ASC";
+  db.query(query, (err, results) => {
+    if (err) return res.status(500).json({ status: 'gagal', pesan: err.message });
+    res.json({ status: 'sukses', data: results });
+  });
+});
+
+// Endpoint Admin: Daftar penyiar lengkap dengan hitung total siaran selesai yang aman
+app.get('/api/admin/penyiar-statistik', (req, res) => {
+    const query = `
+        SELECT 
+            id, 
+            nama, 
+            universitas, 
+            (SELECT COUNT(*) FROM riwayat_siaran rs WHERE rs.pengguna_id = pengguna.id AND rs.status_kehadiran = 'Selesai') AS total_siaran_selesai
+        FROM pengguna
+        WHERE nama != 'IRUL SETIAWAN'
+        ORDER BY total_siaran_selesai ASC, nama ASC
+    `;
+    db.query(query, (err, results) => {
+        if (err) {
+            console.log("❌ ERROR STATISTIK PENYIAR:", err.message);
+            return res.status(500).json({ status: 'gagal', pesan: err.message });
+        }
+        res.json({ status: 'sukses', data: results });
+    });
+});
+
+// Endpoint Admin: Mengambil riwayat naskah/laporan yang dikirim oleh penyiar tertentu
+app.get('/api/admin/penyiar-naskah/:pengguna_id', (req, res) => {
+    const penggunaId = req.params.pengguna_id;
+    const query = `
+        SELECT 
+            rs.id,
+            rs.file_laporan,
+            rs.status_kehadiran,
+            rs.updated_at,
+            ps.program_siaran AS nama_acara,
+            ps.waktu,
+            DATE_FORMAT(j.tanggal_siaran, '%Y-%m-%d') AS tanggal
+        FROM riwayat_siaran rs
+        JOIN jadwal j ON rs.jadwal_id = j.id
+        JOIN program_siaran ps ON j.program_siaran_id = ps.id
+        WHERE rs.pengguna_id = ? AND rs.file_laporan IS NOT NULL AND rs.file_laporan != ''
+        ORDER BY rs.updated_at DESC
+    `;
+    db.query(query, [penggunaId], (err, results) => {
+        if (err) return res.status(500).json({ status: 'gagal', pesan: err.message });
+        res.json({ status: 'sukses', data: results });
+    });
+});
+
+app.get('/api/profil/:id', (req, res) => {
+    const userId = req.params.id;
+    const query = "SELECT id, nama, universitas, waktu_magang FROM pengguna WHERE id = ?";
+    db.query(query, [userId], (err, results) => {
+        if (err) {
+            return res.status(500).json({ status: 'error', pesan: err.message });
+        }
+        if (results.length > 0) {
+            res.json({ status: 'sukses', profil: results[0] });
+        } else {
+            res.status(404).json({ status: 'gagal', pesan: 'Pengguna tidak ditemukan' });
+        }
+    });
+});
+
+app.get('/api/jadwal', (req, res) => {
+    db.query('SELECT * FROM program_siaran', (errProg, programList) => {
+        if (errProg) return res.status(500).json({ status: 'error', pesan: errProg.message });
+
+        const sqlGlobal = `
+            SELECT 
+                DATE_FORMAT(j.tanggal_siaran, '%Y-%m-%d') as tanggal, 
+                p.nama AS nama_penyiar, 
+                ps.id AS program_id,
+                ps.program_siaran AS nama_acara,
+                ps.waktu
+            FROM jadwal j
+            JOIN pengguna p ON j.pengguna_id = p.id
+            JOIN program_siaran ps ON j.program_siaran_id = ps.id
+            WHERE j.status = 'Terjadwal'
+        `;
+        
+        db.query(sqlGlobal, (errGlobal, jadwalGlobal) => {
+            if (errGlobal) return res.status(500).json({ status: 'error', pesan: errGlobal.message });
+
+            res.json({
+                status: 'sukses',
+                program: programList,
+                jadwal_terisi: jadwalGlobal
+            });
+        });
+    });
+});
+
+app.get('/api/jadwal/:pengguna_id', (req, res) => {
+    const penggunaId = req.params.pengguna_id;
+    
+    // Kueri diperbarui agar mengambil status riwayat yang paling relevan tanpa mendobelkan kartu
+    const sqlRiwayatUser = `
+        SELECT 
+            rs.*, 
+            p.program_siaran AS nama_acara, 
+            p.waktu, 
+            p.jenis_musik, 
+            pg.nama AS nama_penyiar,
+            DATE_FORMAT(j.tanggal_siaran, '%Y-%m-%d') AS tanggal,
+            j.id AS jadwal_id_master
+        FROM riwayat_siaran rs
+        JOIN jadwal j ON rs.jadwal_id = j.id
+        JOIN program_siaran p ON j.program_siaran_id = p.id
+        JOIN pengguna pg ON rs.pengguna_id = pg.id
+        WHERE rs.pengguna_id = ? 
+          AND rs.status_kehadiran != 'Ditolak'
+          AND rs.id IN (
+              SELECT MAX(rs2.id) 
+              FROM riwayat_siaran rs2 
+              WHERE rs2.jadwal_id = rs.jadwal_id AND rs2.pengguna_id = rs.pengguna_id
+          )
+        ORDER BY rs.updated_at DESC
+    `;
+    
+    db.query(sqlRiwayatUser, [penggunaId], (err, results) => {
+        if (err) {
+            return res.status(500).json({ status: 'error', pesan: err.message });
+        }
+        res.json({ status: 'sukses', jadwal_terisi: results });
+    });
+});
+
+app.post('/api/tambah-jadwal-mobile', (req, res) => {
+    const { pengguna_id, tanggal_siaran, program_siaran_id, catatan_penyiar } = req.body;
+    const status_kehadiran = 'Pending'; 
+
+    const sqlJadwal = `INSERT INTO jadwal (pengguna_id, program_siaran_id, tanggal_siaran, status, created_at, updated_at) VALUES (?, ?, ?, 'Pending', NOW(), NOW())`;
+    
+    db.query(sqlJadwal, [pengguna_id, program_siaran_id, tanggal_siaran], (errJadwal, resultJadwal) => {
+        if (errJadwal) return res.status(500).json({ status: 'error', pesan: errJadwal.message });
+
+        const jadwalBaruId = resultJadwal.insertId;
+        const catatanFinal = `[PENGAJUAN TAMBAH JADWAL] Tgl: ${tanggal_siaran} | ${catatan_penyiar}`;
+        
+        const sqlRiwayat = `INSERT INTO riwayat_siaran (jadwal_id, pengguna_id, catatan_penyiar, status_kehadiran, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())`;
+
+        db.query(sqlRiwayat, [jadwalBaruId, pengguna_id, catatanFinal, status_kehadiran], (errRiwayat) => {
+            if (errRiwayat) return res.status(500).json({ status: 'error', pesan: errRiwayat.message });
+            res.json({ status: 'sukses', pesan: 'Pengajuan berhasil dikirim dan menunggu persetujuan Admin!' });
+        });
+    });
+});
+
+// Endpoint Penyiar: Mengajukan Ganti Jadwal (Clean, tanpa duplikasi kartu)
+app.post('/api/ganti-jadwal-mobile', (req, res) => {
+    const { pengguna_id, jadwal_lama_id, catatan_penyiar } = req.body;
+    if (!pengguna_id || !jadwal_lama_id || !catatan_penyiar) {
+        return res.status(400).json({ status: 'gagal', pesan: 'Semua kolom wajib diisi!' });
+    }
+
+    db.query(`UPDATE jadwal SET status = 'Pending', updated_at = NOW() WHERE id = ?`, [jadwal_lama_id], (err1) => {
+        if (err1) return res.status(500).json({ status: 'error', pesan: err1.message });
+
+        const catatanFinal = `[PENGAJUAN GANTI JADWAL] Alasan: ${catatan_penyiar}`;
+        const sqlRiwayat = `INSERT INTO riwayat_siaran (jadwal_id, pengguna_id, catatan_penyiar, status_kehadiran, created_at, updated_at) VALUES (?, ?, ?, 'Pending', NOW(), NOW())`;
+
+        db.query(sqlRiwayat, [jadwal_lama_id, pengguna_id, catatanFinal], (err2) => {
+            if (err2) return res.status(500).json({ status: 'error', pesan: err2.message });
+            res.json({ status: 'sukses', pesan: 'Pengajuan ganti jadwal berhasil dikirim dan menunggu persetujuan Admin!' });
+        });
+    });
+});
+
+app.get('/api/admin/pengajuan-list', (req, res) => {
+    const sql = `
+        SELECT 
+            rs.id AS riwayat_id,
+            j.id AS jadwal_id,
+            p.nama AS nama_penyiar,
+            ps.program_siaran AS nama_acara,
+            ps.waktu,
+            DATE_FORMAT(j.tanggal_siaran, '%Y-%m-%d') AS tanggal,
+            rs.catatan_penyiar
+        FROM riwayat_siaran rs
+        JOIN jadwal j ON rs.jadwal_id = j.id
+        JOIN pengguna p ON rs.pengguna_id = p.id
+        JOIN program_siaran ps ON j.program_siaran_id = ps.id
+        WHERE rs.status_kehadiran = 'Pending'
+        ORDER BY rs.created_at DESC
+    `;
+    db.query(sql, (err, results) => {
+        if (err) return res.status(500).json({ status: 'error', pesan: err.message });
+        res.json({ status: 'sukses', data: results });
+    });
+});
+
+app.post('/api/admin/proses-pengajuan', (req, res) => {
+    const { jadwal_id, riwayat_id, aksi } = req.body;
+
+    if (aksi === 'Setuju') {
+        // PERIKSA JENIS PENGAJUAN (Apakah ini pengajuan TAMBAH atau GANTI)
+        // Kita cek dari riwayat_siaran sebelum mengambil tindakan
+        db.query(`SELECT catatan_penyiar FROM riwayat_siaran WHERE id = ?`, [riwayat_id], (err, results) => {
+            if (err) return res.status(500).json({ status: 'error', pesan: err.message });
+            
+            if (results.length > 0) {
+                const catatan = results[0].catatan_penyiar || '';
+                
+                // JIKA INI ADALAH PENGAJUAN "GANTI JADWAL"
+                if (catatan.includes('[PENGAJUAN GANTI JADWAL]')) {
+                    // 1. Hapus riwayat lamanya
+                    db.query(`DELETE FROM riwayat_siaran WHERE id = ?`, [riwayat_id], (err1) => {
+                        if (err1) return res.status(500).json({ status: 'error', pesan: err1.message });
+                        
+                        // 2. Hapus jadwal utamanya agar hilang total dari kalender dan beranda penyiar
+                        db.query(`DELETE FROM jadwal WHERE id = ?`, [jadwal_id], (err2) => {
+                            if (err2) return res.status(500).json({ status: 'error', pesan: err2.message });
+                            
+                            return res.json({ 
+                                status: 'sukses', 
+                                pesan: 'Pengajuan Ganti Jadwal disetujui. Jadwal lama berhasil dihapus dari sistem!' 
+                            });
+                        });
+                    });
+                } 
+                // JIKA INI ADALAH PENGAJUAN "TAMBAH JADWAL BARU" (Bukan Ganti)
+                else {
+                    db.query(`UPDATE jadwal SET status = 'Terjadwal', updated_at = NOW() WHERE id = ?`, [jadwal_id], (err1) => {
+                        if (err1) return res.status(500).json({ status: 'error', pesan: err1.message });
+                        
+                        db.query(`UPDATE riwayat_siaran SET status_kehadiran = 'Proses', updated_at = NOW() WHERE id = ?`, [riwayat_id], (err2) => {
+                            if (err2) return res.status(500).json({ status: 'error', pesan: err2.message });
+                            
+                            return res.json({ status: 'sukses', pesan: 'Jadwal Baru berhasil disetujui!' });
+                        });
+                    });
+                }
+            } else {
+                return res.status(404).json({ status: 'gagal', pesan: 'Data pengajuan tidak ditemukan.' });
+            }
+        });
+        
+    } else {
+        // JIKA ADMIN MENOLAK PENGAJUAN (DITOLAK)
+        // Kembalikan status jadwal lama seperti semula (Terjadwal/Proses) agar penyiar tetap wajib siaran
+        db.query(`SELECT catatan_penyiar FROM riwayat_siaran WHERE id = ?`, [riwayat_id], (err, results) => {
+            if (err) return res.status(500).json({ status: 'error', pesan: err.message });
+            
+            const catatan = results.length > 0 ? (results[0].catatan_penyiar || '') : '';
+            
+            if (catatan.includes('[PENGAJUAN GANTI JADWAL]')) {
+                // Tolak ganti jadwal -> Kembalikan jadwal lamanya biar dia tetap siaran
+                db.query(`UPDATE jadwal SET status = 'Terjadwal', updated_at = NOW() WHERE id = ?`, [jadwal_id], () => {
+                    db.query(`UPDATE riwayat_siaran SET status_kehadiran = 'Proses', updated_at = NOW() WHERE id = ?`, [riwayat_id], () => {
+                        return res.json({ status: 'sukses', pesan: 'Pengajuan ganti jadwal ditolak. Penyiar harus tetap siaran di jadwal awal.' });
+                    });
+                });
+            } else {
+                // Tolak tambah jadwal baru -> Jadwalnya dibatalkan (Ditolak)
+                db.query(`UPDATE jadwal SET status = 'Ditolak', updated_at = NOW() WHERE id = ?`, [jadwal_id], () => {
+                    db.query(`UPDATE riwayat_siaran SET status_kehadiran = 'Ditolak', updated_at = NOW() WHERE id = ?`, [riwayat_id], () => {
+                        return res.json({ status: 'sukses', pesan: 'Pengajuan jadwal baru ditolak.' });
+                    });
+                });
+            }
+        });
+    }
+});
+
+app.post('/api/update-status', (req, res) => {
+    const { riwayat_id, status_kehadiran, pengguna_id } = req.body;
+
+    if (status_kehadiran === 'On Air') {
+        db.query('UPDATE riwayat_siaran SET status_kehadiran = "Selesai" WHERE pengguna_id = ? AND status_kehadiran = "On Air"', [pengguna_id], () => {
+            db.query(
+                `UPDATE riwayat_siaran SET status_kehadiran = ?, waktu_mulai_onair = NOW(), updated_at = NOW() WHERE id = ?`, 
+                [status_kehadiran, riwayat_id], 
+                (err) => {
+                    if (err) return res.status(500).json({ status: 'error', pesan: err.message });
+                    res.json({ status: 'sukses', pesan: 'Status berhasil diubah menjadi On Air!' });
+                }
+            );
+        });
+    } else {
+        db.query(`UPDATE riwayat_siaran SET status_kehadiran = ?, updated_at = NOW() WHERE id = ?`, [status_kehadiran, riwayat_id], (err) => {
+            if (err) return res.status(500).json({ status: 'error', pesan: err.message });
+            res.json({ status: 'sukses', pesan: `Status berhasil diubah menjadi ${status_kehadiran}` });
+        });
+    }
+});
+
+app.post('/api/submit-laporan-naskah-saja', (req, res) => {
+    const { riwayat_id, naskah_nama, naskah_data } = req.body;
+
+    if (!riwayat_id) {
+        return res.status(400).json({ status: 'error', pesan: 'ID Riwayat tidak ditemukan.' });
+    }
+
+    try {
+        const cleanNaskahData = naskah_data.includes(',') ? naskah_data.split(',')[1] : naskah_data;
+        const naskahExt = path.extname(naskah_nama) || '.pdf';
+        const naskahFilename = 'naskah_' + Date.now() + naskahExt;
+        const naskahFullPath = path.join(uploadDir, naskahFilename);
+
+        fs.writeFileSync(naskahFullPath, Buffer.from(cleanNaskahData, 'base64'));
+
+        db.query(
+            `UPDATE riwayat_siaran SET status_kehadiran = 'Selesai', file_laporan = ?, updated_at = NOW() WHERE id = ?`,
+            [naskahFilename, riwayat_id],
+            (err) => {
+                if (err) {
+                    console.error("Gagal update DB:", err);
+                    return res.status(500).json({ status: 'error', pesan: 'Gagal update database: ' + err.message });
+                }
+                res.json({ status: 'sukses', pesan: 'Laporan naskah berhasil disimpan!' });
+            }
+        );
+    } catch (e) {
+        console.error("Gagal decode Base64 Naskah:", e);
+        res.status(500).json({ status: 'error', pesan: 'Gagal memproses file di server: ' + e.message });
+    }
+});
+
+app.get('/api/riwayat/:pengguna_id', (req, res) => {
+    const penggunaId = req.params.pengguna_id;
+    
+    const sqlRiwayatSelesai = `
+        SELECT 
+            rs.*, 
+            p.program_siaran AS nama_acara, 
+            p.waktu, 
+            p.jenis_musik, 
+            DATE_FORMAT(j.tanggal_siaran, '%Y-%m-%d') AS tanggal
+        FROM riwayat_siaran rs
+        JOIN jadwal j ON rs.jadwal_id = j.id
+        JOIN program_siaran p ON j.program_siaran_id = p.id
+        WHERE rs.pengguna_id = ? AND rs.status_kehadiran = 'Selesai'
+        ORDER BY rs.updated_at DESC
+    `;
+    
+    db.query(sqlRiwayatSelesai, [penggunaId], (err, results) => {
+        if (err) {
+            return res.status(500).json({ status: 'error', pesan: err.message });
+        }
+        res.json({ status: 'sukses', riwayat_selesai: results });
+    });
+});
+
+app.post('/api/register', (req, res) => {
+    const { nama, universitas, password, tanggal_mulai, tanggal_selesai } = req.body;
+    const role = 'user';
+    const sql = `INSERT INTO pengguna (nama, universitas, password, role, tanggal_mulai, tanggal_selesai, target_siaran, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), NOW())`;
+
+    db.query(sql, [nama, universitas, password, role, tanggal_mulai, tanggal_selesai], (err, result) => {
+        if (err) return res.status(500).json({ status: 'error', pesan: 'Gagal mendaftar: ' + err.message });
+        res.json({ status: 'sukses', pesan: 'Registrasi berhasil!' });
+    });
+});
+
+app.get('/api/jadwal-global', (req, res) => {
+    const sql = `
+        SELECT 
+            DATE_FORMAT(j.tanggal_siaran, '%Y-%m-%d') as tanggal, 
+            IFNULL(rs.status_kehadiran, j.status) as status, 
+            IFNULL(p.nama, 'JB Radio (Belum Ditugaskan)') as nama_penyiar, 
+            ps.program_siaran as nama_acara, 
+            ps.waktu, 
+            ps.jenis_musik
+        FROM jadwal j
+        JOIN program_siaran ps ON j.program_siaran_id = ps.id
+        LEFT JOIN riwayat_siaran rs ON rs.jadwal_id = j.id
+        LEFT JOIN pengguna p ON rs.pengguna_id = p.id
+        WHERE j.status != 'Pending' AND j.status != 'Ditolak'
+    `;
+    
+    db.query(sql, (err, results) => {
+        if (err) return res.status(500).json({ status: 'error', pesan: err.message });
+        res.json({ status: 'sukses', data: results });
+    });
+});
+
+app.post('/api/ulasan', (req, res) => {
+  const { nama_pendengar, rating, komentar } = req.body;
+  if (!nama_pendengar || !rating || !komentar) {
+    return res.status(400).json({ status: 'gagal', pesan: 'Semua kolom wajib diisi!' });
+  }
+
+  const query = 'INSERT INTO ulasan_pendengar (nama_pendengar, rating, komentar) VALUES (?, ?, ?)';
+  db.query(query, [nama_pendengar, rating, komentar], (err, result) => {
+    if (err) {
+      console.log(err);
+      return res.status(500).json({ status: 'gagal', pesan: 'Gagal menyimpan ulasan ke database' });
+    }
+    res.json({ status: 'sukses', pesan: 'Terima kasih atas ulasan Anda!' });
+  });
+});
+
+app.get('/api/admin/ulasan', (req, res) => {
+  const query = 'SELECT * FROM ulasan_pendengar ORDER BY created_at DESC';
+  db.query(query, (err, results) => {
+    if (err) {
+      console.log(err);
+      return res.status(500).json({ status: 'gagal', pesan: 'Gagal mengambil data ulasan admin' });
+    }
+    res.json({ status: 'sukses', data: results });
+  });
+});
+
+// Endpoint Pendengar: Mengirim Pesan / Request Lagu
+app.post('/api/pesan/kirim', (req, res) => {
+    const { nama, wilayah, pesan } = req.body;
+    if (!nama || !wilayah || !pesan) {
+        return res.status(400).json({ status: 'gagal', pesan: 'Semua kolom wajib diisi!' });
+    }
+
+    const query = 'INSERT INTO pesan_pendengar (nama, wilayah, pesan, created_at) VALUES (?, ?, ?, NOW())';
+    db.query(query, [nama, wilayah, pesan], (err, result) => {
+        if (err) {
+            return res.status(500).json({ status: 'gagal', pesan: 'Gagal mengirim pesan ke server.' });
+        }
+        res.json({ status: 'sukses', pesan: 'Pesan berhasil dikirim!' });
+    });
+});
+
+// Endpoint untuk Mengambil Daftar Live Chat Publik
+app.get('/api/pesan/live', (req, res) => {
+    const query = 'SELECT * FROM pesan_pendengar ORDER BY id DESC LIMIT 50';
+    db.query(query, (err, results) => {
+        if (err) {
+            return res.status(500).json({ status: 'gagal', pesan: 'Gagal memuat pesan.' });
+        }
+        res.json({ status: 'sukses', data: results });
+    });
+});
+
+
+// ==========================================
+// 7. MENYALAKAN SERVER UTAMA
+// ==========================================
+app.listen(port, () => {
+    console.log(`Server Node.js berjalan lancar di http://localhost:${port}`);
+});

@@ -835,9 +835,14 @@ app.post('/api/pesan/kirim', (req, res) => {
     });
 });
 
-// Endpoint untuk Mengambil Daftar Live Chat Publik
+// Endpoint untuk Mengambil Daftar Live Chat Publik (Khusus Hari Ini WIB)
 app.get('/api/pesan/live', (req, res) => {
-    const query = 'SELECT * FROM pesan_pendengar ORDER BY id DESC LIMIT 50';
+    const query = `
+        SELECT * FROM pesan_pendengar
+        WHERE DATE(DATE_ADD(created_at, INTERVAL 7 HOUR)) = DATE(DATE_ADD(NOW(), INTERVAL 7 HOUR))
+        ORDER BY id DESC
+        LIMIT 50
+    `;
     db.query(query, (err, results) => {
         if (err) {
             return res.status(500).json({ status: 'gagal', pesan: 'Gagal memuat pesan.' });

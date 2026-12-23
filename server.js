@@ -346,16 +346,18 @@ app.get('/api/cron/kirim-pengingat', async (req, res) => {
             const startMins = parseInt(sh, 10) * 60 + parseInt(sm || '0', 10);
             const diff = startMins - nowMins;
 
-            // Kirim pengingat jika siaran mulai dalam 0 sampai 20 menit ke depan
-            if (diff >= 0 && diff <= 20) {
-                sentCount++;
-                const label = diff === 0 ? 'Sekarang waktunya siaran' : `${diff} menit lagi giliran siaran kamu`;
-                await sendPushToUser(
+            // Kirim pengingat jika siaran mulai dalam 20 menit ke depan (hingga 5 menit setelah jam mulai)
+            if (diff >= -5 && diff <= 20) {
+                const label = diff <= 0 ? 'Sekarang waktunya siaran' : `${diff} menit lagi giliran siaran kamu`;
+                const delivered = await sendPushToUser(
                     r.pengguna_id,
                     'Pengingat Siaran JB Radio',
                     `${label}: ${r.program_siaran} (${r.waktu} WIB).`
                 );
-                await db.promise().query('INSERT IGNORE INTO push_reminder_logs (jadwal_id) VALUES (?)', [r.jadwal_id]).catch(() => {});
+                if (delivered > 0) {
+                    sentCount++;
+                    await db.promise().query('INSERT IGNORE INTO push_reminder_logs (jadwal_id) VALUES (?)', [r.jadwal_id]).catch(() => {});
+                }
             }
         }
 

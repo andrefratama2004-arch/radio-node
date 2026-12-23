@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
 <body>
   <!-- TOP APP BAR -->
@@ -540,7 +540,46 @@
       <!-- ADMIN SCREEN 2: TETAPKAN JADWAL -->
       <div class="portal-subpanel" id="apanel-tetapkan">
         <div class="section-row">
-          <h2>Tetapkan Jadwal</h2>
+          <h2>Penjadwalan Siaran</h2>
+        </div>
+
+        <!-- AUTO-PENJADWALAN ADIL (1 KLIK) -->
+        <div class="auto-sched-card">
+          <div class="auto-sched-head">
+            <span class="auto-sched-badge">OTOMATIS &amp; ADIL</span>
+            <h3>Buat Jadwal Otomatis</h3>
+            <p>Sistem memprioritaskan penyiar yang belum pernah atau paling sedikit siaran agar pembagian merata.</p>
+          </div>
+          <form id="adminAutoJadwalForm" class="studio-form compact">
+            <label for="autoTanggalMulai">Mulai Tanggal</label>
+            <input type="date" id="autoTanggalMulai" required />
+
+            <div class="form-row">
+              <div>
+                <label for="autoJumlahHari">Rentang Hari</label>
+                <select id="autoJumlahHari">
+                  <option value="1">1 Hari (Tanggal Dipilih)</option>
+                  <option value="5">5 Hari Kerja (Senin–Jumat)</option>
+                </select>
+              </div>
+              <div>
+                <label for="autoJamKerja">Slot Jam</label>
+                <select id="autoJamKerja">
+                  <option value="true">Jam Magang (08.00–16.00)</option>
+                  <option value="false">Semua Slot (06.00–24.00)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="gold-action-btn" id="autoJadwalSubmitBtn">
+              Buat Jadwal Otomatis Sekarang
+            </button>
+          </form>
+          <div id="autoJadwalResult" class="auto-sched-result" hidden></div>
+        </div>
+
+        <div class="section-row" style="margin-top: 18px;">
+          <h2>Atau Tetapkan Manual</h2>
         </div>
         <form id="adminTetapkanForm" class="studio-form">
           <label for="adminSelectPenyiar">Penyiar Magang</label>
@@ -552,7 +591,7 @@
           <label for="adminSelectProgram">Program Siaran</label>
           <select id="adminSelectProgram"></select>
 
-          <button type="submit" class="primary-btn">Simpan Jadwal</button>
+          <button type="submit" class="primary-btn">Simpan Jadwal Manual</button>
         </form>
       </div>
 
@@ -669,6 +708,6 @@
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

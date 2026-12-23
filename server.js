@@ -791,6 +791,183 @@ app.post('/api/admin/tambah-jadwal', requireAdmin, (req, res) => {
   });
 });
 
+// Helper cek apakah program cocok dengan hari (0=Minggu .. 6=Sabtu)
+function isProgramMatchDay(jadwalText, dayOfWeek) {
+  const s = String(jadwalText || 'SETIAP HARI').toUpperCase().trim();
+  if (s.includes('SETIAP HARI')) return true;
+  if (s.includes('SENIN') && s.includes('JUMAT')) return dayOfWeek >= 1 && dayOfWeek <= 5;
+  if (s.includes('SABTU') && s.includes('MINGGU')) return dayOfWeek === 0 || dayOfWeek === 6;
+  const map = { MINGGU: 0, SENIN: 1, SELASA: 2, RABU: 3, KAMIS: 4, JUMAT: 5, SABTU: 6 };
+  for (const [namaHari, idx] of Object.entries(map)) {
+    if (s.includes(namaHari) && idx === dayOfWeek) return true;
+  }
+  return false;
+}
+
+// Endpoint Admin: Auto-Penjadwalan Adil (Prioritas penyiar yang belum/paling sedikit siaran)
+app.post('/api/admin/auto-jadwal', requireAdmin, async (req, res) => {
+  const { tanggal_mulai, jumlah_hari = 1, jam_kerja_saja = true } = req.body || {};
+  if (!tanggal_mulai || !/^\d{4}-\d{2}-\d{2}$/.test(String(tanggal_mulai))) {
+    return res.status(400).json({ status: 'gagal', pesan: 'Tanggal mulai tidak valid (format YYYY-MM-DD).' });
+  }
+
+  const targetDays = Math.min(Math.max(parseInt(jumlah_hari, 10) || 1, 1), 7);
+  const officeOnly = jam_kerja_saja !== false && jam_kerja_saja !== 'false';
+
+  try {
+    const p = db.promise();
+    const [penyiarRows] = await p.query(`
+      SELECT 
+        u.id,
+        TRIM(u.nama) AS nama,
+        DATE_FORMAT(u.tanggal_mulai, '%Y-%m-%d') AS tanggal_mulai,
+        DATE_FORMAT(u.tanggal_selesai, '%Y-%m-%d') AS tanggal_selesai,
+        (
+          SELECT COUNT(*) FROM riwayat_siaran rs
+          WHERE rs.pengguna_id = u.id
+            AND rs.status_kehadiran IN ('Selesai', 'On Air', 'Proses')
+        ) AS total_beban
+      FROM pengguna u
+      WHERE u.role = 'user'
+      ORDER BY total_beban ASC, u.id ASC
+    `);
+
+    if (!penyiarRows || penyiarRows.length === 0) {
+      return res.json({ status: 'gagal', pesan: 'Belum ada data penyiar magang di database.' });
+    }
+
+    const [programRows] = await p.query('SELECT id, program_siaran, waktu, jadwal FROM program_siaran ORDER BY waktu ASC');
+    if (!programRows || programRows.length === 0) {
+      return res.json({ status: 'gagal', pesan: 'Belum ada daftar program siaran.' });
+    }
+
+    // Siapkan daftar tanggal target (jika 5 hari, otomatis lewati Sabtu & Minggu)
+    const dates = [];
+    const [sy, sm, sd] = tanggal_mulai.split('-').map(Number);
+    const cursor = new Date(Date.UTC(sy, sm - 1, sd));
+    let guard = 0;
+    while (dates.length < targetDays && guard < 14) {
+      const dow = cursor.getUTCDay();
+      if (targetDays === 1 || (dow >= 1 && dow <= 5)) {
+        const y = cursor.getUTCFullYear();
+        const m = String(cursor.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(cursor.getUTCDate()).padStart(2, '0');
+        dates.push({ dateStr: `${y}-${m}-${d}`, dow });
+      }
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+      guard++;
+    }
+
+    const pool = penyiarRows.map((u) => ({
+      ...u,
+      bebanAwal: Number(u.total_beban || 0),
+      bebanSekarang: Number(u.total_beban || 0),
+    }));
+
+    const createdList = [];
+    const notifMap = new Map(); // pengguna_id -> array of { tanggal, program, waktu }
+
+    for (const { dateStr, dow } of dates) {
+      const [existingRows] = await p.query(
+        `SELECT program_siaran_id, pengguna_id FROM jadwal WHERE tanggal_siaran = ? AND status IN ('Terjadwal', 'Pending')`,
+        [dateStr]
+      );
+      const filledPrograms = new Set((existingRows || []).map((r) => Number(r.program_siaran_id)));
+      const usedToday = new Set((existingRows || []).map((r) => Number(r.pengguna_id)));
+
+      const dayPrograms = programRows.filter((pr) => {
+        if (filledPrograms.has(Number(pr.id))) return false;
+        if (!isProgramMatchDay(pr.jadwal, dow)) return false;
+        if (officeOnly && pr.waktu && pr.waktu.includes('-')) {
+          const startHour = parseInt(pr.waktu.split('-')[0].trim().replace(/\./g, ':').split(':')[0], 10);
+          if (Number.isFinite(startHour) && (startHour < 8 || startHour >= 16)) return false;
+        }
+        return true;
+      });
+
+      for (const prog of dayPrograms) {
+        // Prioritaskan penyiar yang masa magangnya masih aktif di tanggal tersebut (fallback ke semua jika tidak ada)
+        let eligible = pool.filter((u) => {
+          const okMulai = !u.tanggal_mulai || dateStr >= u.tanggal_mulai;
+          const okSelesai = !u.tanggal_selesai || dateStr <= u.tanggal_selesai;
+          return okMulai && okSelesai;
+        });
+        if (eligible.length === 0) eligible = pool;
+
+        // Urutkan secara adil:
+        // 1) Yang belum dapat giliran hari ini didahulukan
+        // 2) Yang total siarannya paling sedikit (0 siaran paling utama!)
+        // 3) ID terkecil sebagai tie-breaker yang konsisten
+        eligible.sort((a, b) => {
+          const aUsed = usedToday.has(Number(a.id)) ? 1 : 0;
+          const bUsed = usedToday.has(Number(b.id)) ? 1 : 0;
+          if (aUsed !== bUsed) return aUsed - bUsed;
+          if (a.bebanSekarang !== b.bebanSekarang) return a.bebanSekarang - b.bebanSekarang;
+          return Number(a.id) - Number(b.id);
+        });
+
+        const chosen = eligible[0];
+        if (!chosen) continue;
+
+        const [insJadwal] = await p.query(
+          `INSERT INTO jadwal (pengguna_id, program_siaran_id, tanggal_siaran, status, created_at, updated_at) VALUES (?, ?, ?, 'Terjadwal', NOW(), NOW())`,
+          [chosen.id, prog.id, dateStr]
+        );
+        await p.query(
+          `INSERT INTO riwayat_siaran (jadwal_id, pengguna_id, catatan_penyiar, status_kehadiran, created_at, updated_at) VALUES (?, ?, 'Dijadwalkan Otomatis oleh Sistem', 'Proses', NOW(), NOW())`,
+          [insJadwal.insertId, chosen.id]
+        );
+
+        const bebanSebelum = chosen.bebanSekarang;
+        chosen.bebanSekarang += 1;
+        usedToday.add(Number(chosen.id));
+
+        createdList.push({
+          tanggal: dateStr,
+          program: prog.program_siaran,
+          waktu: prog.waktu,
+          penyiar: chosen.nama,
+          beban_sebelum: bebanSebelum,
+          beban_sesudah: chosen.bebanSekarang,
+        });
+
+        if (!notifMap.has(chosen.id)) notifMap.set(chosen.id, []);
+        notifMap.get(chosen.id).push({ tanggal: dateStr, program: prog.program_siaran, waktu: prog.waktu });
+      }
+    }
+
+    if (createdList.length === 0) {
+      return res.json({
+        status: 'sukses',
+        total_dibuat: 0,
+        detail: [],
+        pesan: 'Semua slot pada tanggal yang dipilih sudah terisi penuh.',
+      });
+    }
+
+    // Kirim notifikasi Web Push secara paralel ke penyiar yang baru dijadwalkan
+    await Promise.allSettled(
+      Array.from(notifMap.entries()).map(([uid, items]) => {
+        const first = items[0];
+        const body =
+          items.length === 1
+            ? `Anda dijadwalkan otomatis: ${first.program} pada ${first.tanggal} (${first.waktu} WIB).`
+            : `Anda mendapat ${items.length} jadwal siaran baru mulai ${first.tanggal} (${first.program}). Cek aplikasi JB Radio!`;
+        return sendPushToUser(uid, 'Jadwal Siaran Otomatis Baru', body);
+      })
+    );
+
+    res.json({
+      status: 'sukses',
+      total_dibuat: createdList.length,
+      detail: createdList,
+      pesan: `Berhasil membuat ${createdList.length} jadwal secara otomatis & adil!`,
+    });
+  } catch (err) {
+    res.status(500).json({ status: 'error', pesan: 'Gagal auto-jadwal: ' + err.message });
+  }
+});
+
 app.get('/api/admin/penyiar-list', requireAdmin, (req, res) => {
   const query = "SELECT id, nama, universitas FROM pengguna WHERE role = 'user' ORDER BY nama ASC";
   db.query(query, (err, results) => {

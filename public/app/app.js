@@ -1395,6 +1395,73 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // Auto-fill tanggal default untuk form Auto-Jadwal
+  const autoTglInput = document.getElementById("autoTanggalMulai");
+  if (autoTglInput && !autoTglInput.value) {
+    autoTglInput.value = getLocalDateStr();
+  }
+
+  document.getElementById("adminAutoJadwalForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const tanggal_mulai = document.getElementById("autoTanggalMulai").value;
+    const jumlah_hari = Number(document.getElementById("autoJumlahHari").value || 1);
+    const jam_kerja_saja = document.getElementById("autoJamKerja").value === "true";
+    const submitBtn = document.getElementById("autoJadwalSubmitBtn");
+    const resultEl = document.getElementById("autoJadwalResult");
+    if (!tanggal_mulai) return;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Menyusun Jadwal Adil...";
+
+    try {
+      const json = await apiRequest("/api/admin/auto-jadwal", {
+        method: "POST",
+        body: JSON.stringify({ tanggal_mulai, jumlah_hari, jam_kerja_saja }),
+      });
+      showToast(json.pesan || "Auto-penjadwalan selesai!");
+
+      if (resultEl) {
+        if (json.status === "sukses" && Array.isArray(json.detail) && json.detail.length > 0) {
+          resultEl.hidden = false;
+          resultEl.innerHTML = `
+            <div class="auto-sched-summary">${escapeHtml(json.pesan)}</div>
+            <div class="auto-sched-list">
+              ${json.detail
+                .map(
+                  (d) => `
+                  <div class="auto-sched-item">
+                    <div>
+                      <strong>${escapeHtml(d.penyiar)}</strong>
+                      <span>${escapeHtml(d.program)}</span>
+                    </div>
+                    <div class="auto-sched-meta">
+                      <span class="auto-sched-time">${escapeHtml(d.tanggal)} · ${escapeHtml(d.waktu)}</span>
+                      <span class="auto-sched-count">${d.beban_sebelum}x → ${d.beban_sesudah}x</span>
+                    </div>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+          `;
+        } else {
+          resultEl.hidden = false;
+          resultEl.innerHTML = `<div class="auto-sched-summary">${escapeHtml(json.pesan || "Tidak ada slot kosong.")}</div>`;
+        }
+      }
+
+      if (json.status === "sukses") {
+        fetchAdminDashboard();
+        refreshPublicSchedule();
+      }
+    } catch (err) {
+      showToast(err.message || "Gagal membuat jadwal otomatis.");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Buat Jadwal Otomatis Sekarang";
+    }
+  });
+
   // === PWA INSTALL & SERVICE WORKER ===
   const installCard = document.getElementById("installAppCard");
   const installBtn = document.getElementById("installAppBtn");

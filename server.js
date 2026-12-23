@@ -14,12 +14,20 @@ const webpush = require('web-push');
 const app = express();
 const port = process.env.PORT || 3000;
 const AUTH_SECRET = process.env.SESSION_SECRET || 'change-session-secret-in-env';
-const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:admin@jbradio.jogjabelajar.org';
+const VAPID_PUBLIC_KEY = (process.env.VAPID_PUBLIC_KEY || '').trim();
+const VAPID_PRIVATE_KEY = (process.env.VAPID_PRIVATE_KEY || '').trim();
+const VAPID_SUBJECT = (process.env.VAPID_SUBJECT || 'mailto:admin@jbradio.jogjabelajar.org').trim();
+let vapidReady = false;
+let vapidInitError = '';
 
 if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
-    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+    try {
+        webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+        vapidReady = true;
+    } catch (e) {
+        vapidInitError = e.message;
+        console.error('VAPID init error:', e.message);
+    }
 }
 
 // ==========================================
@@ -231,7 +239,7 @@ db.getConnection((err, connection) => {
 
 // Helper mengirim Web Push Notification ke semua perangkat terdaftar milik penyiar tertentu
 function sendPushToUser(penggunaId, title, body, url = '/app/') {
-    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !penggunaId) return;
+    if (!vapidReady || !penggunaId) return;
     db.query('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE pengguna_id = ?', [penggunaId], (err, subs) => {
         if (err || !subs || subs.length === 0) return;
         const payload = JSON.stringify({ title, body, url });
@@ -252,8 +260,11 @@ function sendPushToUser(penggunaId, title, body, url = '/app/') {
 
 // Endpoint Web Push: Ambil VAPID Public Key
 app.get('/api/push/public-key', (req, res) => {
-    if (!VAPID_PUBLIC_KEY) {
-        return res.status(503).json({ status: 'gagal', pesan: 'VAPID_PUBLIC_KEY belum diatur di server.' });
+    if (!vapidReady) {
+        return res.status(503).json({
+            status: 'gagal',
+            pesan: vapidInitError ? `VAPID key tidak valid: ${vapidInitError}` : 'VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY belum diatur di Vercel.',
+        });
     }
     res.json({ status: 'sukses', publicKey: VAPID_PUBLIC_KEY });
 });

@@ -29,9 +29,15 @@ app.use(session({
     saveUninitialized: true
 }));
 
-const uploadDir = path.join(__dirname, 'public', 'uploads');
-if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
+const uploadDir = process.env.VERCEL
+    ? path.join(require('os').tmpdir(), 'uploads')
+    : path.join(__dirname, 'public', 'uploads');
+try {
+    if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+    }
+} catch (e) {
+    console.warn('Upload dir warning:', e.message);
 }
 const storage = multer.diskStorage({
     destination: (req, file, cb) => { cb(null, uploadDir); },
@@ -844,6 +850,10 @@ app.get('/api/pesan/live', (req, res) => {
 // ==========================================
 // 7. MENYALAKAN SERVER UTAMA
 // ==========================================
-app.listen(port, () => {
-    console.log(`Server Node.js berjalan lancar di http://localhost:${port}`);
-});
+if (require.main === module) {
+    app.listen(port, () => {
+        console.log(`Server Node.js berjalan lancar di http://localhost:${port}`);
+    });
+}
+
+module.exports = app;

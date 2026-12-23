@@ -1,4 +1,4 @@
-const CACHE_NAME = "jbradio-pwa-v6";
+const CACHE_NAME = "jbradio-pwa-v7";
 const STATIC_ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./jbradio-logo.png", "./app-icon.png"];
 
 self.addEventListener("install", (event) => {
@@ -29,9 +29,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first agar selalu dapat versi terbaru otomatis saat online
+  // Network-first (no-store untuk halaman HTML agar PWA selalu langsung dapat tampilan terbaru)
+  const reqToFetch =
+    event.request.mode === "navigate"
+      ? new Request(event.request.url, { cache: "no-store" })
+      : event.request;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(reqToFetch)
       .then((res) => {
         if (res && res.status === 200 && res.type === "basic") {
           const clone = res.clone();

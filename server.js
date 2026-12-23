@@ -65,7 +65,58 @@ const db = mysql.createPool(dbConfig);
 db.getConnection((err, connection) => {
     if (err) return console.error('Gagal connect:', err);
     console.log('Mantap! Berhasil terhubung ke database', dbConfig.database);
-    connection.release();
+    // Pastikan tabel penyimpanan file naskah cloud tersedia (agar PDF bisa dibuka 24 jam di Vercel)
+    connection.query(`
+        CREATE TABLE IF NOT EXISTS naskah_files (
+            filename VARCHAR(255) PRIMARY KEY,
+            mime_type VARCHAR(120) DEFAULT 'application/pdf',
+            file_data LONGTEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    `, (tblErr) => {
+        if (tblErr) console.warn('Info tabel naskah_files:', tblErr.message);
+        connection.release();
+    });
+});
+
+// Route khusus melayani file naskah (/uploads/:filename) dari disk lokal ATAU database cloud TiDB
+app.get('/uploads/:filename', (req, res) => {
+    const filename = path.basename(req.params.filename || '');
+    if (!filename) return res.status(400).send('Nama file tidak valid.');
+
+    const localPaths = [
+        path.join(__dirname, 'public', 'uploads', filename),
+        path.join(uploadDir, filename),
+    ];
+
+    for (const p of localPaths) {
+        if (fs.existsSync(p)) {
+            return res.sendFile(p);
+        }
+    }
+
+    db.query('SELECT mime_type, file_data FROM naskah_files WHERE filename = ?', [filename], (err, results) => {
+        if (err) return res.status(500).send('Gagal mengambil file naskah dari database.');
+        if (!results || results.length === 0) {
+            return res.status(404).send(`
+                <!DOCTYPE html>
+                <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+                <title>Naskah Tidak Ditemukan</title>
+                <style>body{font-family:sans-serif;background:#f4f6f5;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px}
+                .box{max-width:420px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:24px;text-align:center}
+                h2{color:#022c22;margin:0 0 8px;font-size:18px}p{color:#64748b;font-size:13px;line-height:1.5;margin:0}</style></head>
+                <body><div class="box"><h2>File Naskah Belum Tersedia di Cloud</h2>
+                <p>File <b>${filename.replace(/[<>&"]/g, '')}</b> diunggah sebelum migrasi ke server cloud. Naskah baru yang diunggah mulai sekarang akan tersimpan permanen dan langsung bisa dibuka di sini.</p>
+                </div></body></html>
+            `);
+        }
+
+        const row = results[0];
+        const buffer = Buffer.from(row.file_data, 'base64');
+        res.setHeader('Content-Type', row.mime_type || 'application/pdf');
+        res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+        return res.send(buffer);
+    });
 });
 
 // Rute untuk Halaman Monitor TV On-Air (Digital Signage) - Update Urutan Terbaru
@@ -705,27 +756,51 @@ app.post('/api/update-status', (req, res) => {
 app.post('/api/submit-laporan-naskah-saja', (req, res) => {
     const { riwayat_id, naskah_nama, naskah_data } = req.body;
 
-    if (!riwayat_id) {
-        return res.status(400).json({ status: 'error', pesan: 'ID Riwayat tidak ditemukan.' });
+    if (!riwayat_id || !naskah_data) {
+        return res.status(400).json({ status: 'error', pesan: 'ID Riwayat atau file naskah tidak ditemukan.' });
     }
 
     try {
+        let mimeType = 'application/pdf';
+        if (naskah_data.startsWith('data:')) {
+            const match = naskah_data.match(/^data:([^;]+);base64,/);
+            if (match && match[1]) mimeType = match[1];
+        }
         const cleanNaskahData = naskah_data.includes(',') ? naskah_data.split(',')[1] : naskah_data;
-        const naskahExt = path.extname(naskah_nama) || '.pdf';
+        const naskahExt = path.extname(naskah_nama || '') || '.pdf';
         const naskahFilename = 'naskah_' + Date.now() + naskahExt;
-        const naskahFullPath = path.join(uploadDir, naskahFilename);
 
-        fs.writeFileSync(naskahFullPath, Buffer.from(cleanNaskahData, 'base64'));
+        // Simpan ke disk lokal jika bukan serverless (tidak mengganggu Vercel)
+        if (!process.env.VERCEL) {
+            try {
+                const naskahFullPath = path.join(uploadDir, naskahFilename);
+                fs.writeFileSync(naskahFullPath, Buffer.from(cleanNaskahData, 'base64'));
+            } catch (fsErr) {
+                console.warn('Skip disk write:', fsErr.message);
+            }
+        }
 
+        // Simpan permanen ke database cloud (TiDB / MySQL) agar selalu bisa dibuka 24 jam
         db.query(
-            `UPDATE riwayat_siaran SET status_kehadiran = 'Selesai', file_laporan = ?, updated_at = NOW() WHERE id = ?`,
-            [naskahFilename, riwayat_id],
-            (err) => {
-                if (err) {
-                    console.error("Gagal update DB:", err);
-                    return res.status(500).json({ status: 'error', pesan: 'Gagal update database: ' + err.message });
+            `INSERT INTO naskah_files (filename, mime_type, file_data) VALUES (?, ?, ?)`,
+            [naskahFilename, mimeType, cleanNaskahData],
+            (fileErr) => {
+                if (fileErr) {
+                    console.error('Gagal simpan file ke DB:', fileErr);
+                    return res.status(500).json({ status: 'error', pesan: 'Gagal menyimpan file naskah: ' + fileErr.message });
                 }
-                res.json({ status: 'sukses', pesan: 'Laporan naskah berhasil disimpan!' });
+
+                db.query(
+                    `UPDATE riwayat_siaran SET status_kehadiran = 'Selesai', file_laporan = ?, updated_at = NOW() WHERE id = ?`,
+                    [naskahFilename, riwayat_id],
+                    (err) => {
+                        if (err) {
+                            console.error("Gagal update DB:", err);
+                            return res.status(500).json({ status: 'error', pesan: 'Gagal update database: ' + err.message });
+                        }
+                        res.json({ status: 'sukses', pesan: 'Laporan naskah berhasil disimpan!' });
+                    }
+                );
             }
         );
     } catch (e) {

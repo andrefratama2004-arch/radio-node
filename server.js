@@ -7,10 +7,68 @@ const session = require('express-session');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const cors = require('cors'); 
+const cors = require('cors');
+const crypto = require('crypto');
 
 const app = express();
 const port = process.env.PORT || 3000;
+const AUTH_SECRET = process.env.SESSION_SECRET || 'change-session-secret-in-env';
+
+// ==========================================
+// HELPER TOKEN AUTENTIKASI (JWT-style HMAC-SHA256)
+// ==========================================
+function signAuthToken(payload) {
+    const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+    const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7; // Berlaku 7 hari
+    const body = Buffer.from(JSON.stringify({ ...payload, exp })).toString('base64url');
+    const sig = crypto.createHmac('sha256', AUTH_SECRET).update(`${header}.${body}`).digest('base64url');
+    return `${header}.${body}.${sig}`;
+}
+
+function verifyAuthToken(token) {
+    if (!token || typeof token !== 'string') return null;
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const [header, body, sig] = parts;
+    const expected = crypto.createHmac('sha256', AUTH_SECRET).update(`${header}.${body}`).digest('base64url');
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expected);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+    try {
+        const data = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+        if (data.exp && Math.floor(Date.now() / 1000) > data.exp) return null;
+        return data;
+    } catch {
+        return null;
+    }
+}
+
+function extractToken(req) {
+    const authHeader = req.headers.authorization || '';
+    if (authHeader.startsWith('Bearer ')) return authHeader.slice(7).trim();
+    return null;
+}
+
+function requireAuth(req, res, next) {
+    const user = verifyAuthToken(extractToken(req));
+    if (!user) {
+        return res.status(401).json({ status: 'gagal', pesan: 'Akses ditolak. Silakan login terlebih dahulu.' });
+    }
+    req.authUser = user;
+    next();
+}
+
+function requireAdmin(req, res, next) {
+    const user = verifyAuthToken(extractToken(req));
+    if (!user) {
+        return res.status(401).json({ status: 'gagal', pesan: 'Akses ditolak. Silakan login sebagai Admin.' });
+    }
+    if (user.role !== 'admin') {
+        return res.status(403).json({ status: 'gagal', pesan: 'Khusus Administrator!' });
+    }
+    req.authUser = user;
+    next();
+}
 
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
@@ -430,14 +488,21 @@ app.post('/api/login', (req, res) => {
         if (err) return res.status(500).json({ status: 'error', pesan: err.message });
 
         if (results.length > 0) {
-            res.json({ status: 'sukses', pesan: 'Login berhasil!', data: results[0] });
+            const userSafe = { ...results[0] };
+            delete userSafe.password; // Jangan pernah kirim password di response API
+            const token = signAuthToken({
+                id: userSafe.id,
+                nama: userSafe.nama,
+                role: userSafe.role || 'user',
+            });
+            res.json({ status: 'sukses', pesan: 'Login berhasil!', token, data: userSafe });
         } else {
             res.status(401).json({ status: 'gagal', pesan: 'Nama atau Password salah' });
         }
     });
 });
 
-app.post('/api/admin/tambah-jadwal', (req, res) => {
+app.post('/api/admin/tambah-jadwal', requireAdmin, (req, res) => {
   const { pengguna_id, tanggal_siaran, program_siaran_id } = req.body;
   if (!pengguna_id || !tanggal_siaran || !program_siaran_id) {
     return res.status(400).json({ status: 'gagal', pesan: 'Semua kolom wajib diisi!' });
@@ -466,7 +531,7 @@ app.post('/api/admin/tambah-jadwal', (req, res) => {
   });
 });
 
-app.get('/api/admin/penyiar-list', (req, res) => {
+app.get('/api/admin/penyiar-list', requireAdmin, (req, res) => {
   const query = "SELECT id, nama, universitas FROM pengguna WHERE role = 'user' ORDER BY nama ASC";
   db.query(query, (err, results) => {
     if (err) return res.status(500).json({ status: 'gagal', pesan: err.message });
@@ -475,7 +540,7 @@ app.get('/api/admin/penyiar-list', (req, res) => {
 });
 
 // Endpoint Admin: Daftar penyiar lengkap dengan hitung total siaran selesai yang aman
-app.get('/api/admin/penyiar-statistik', (req, res) => {
+app.get('/api/admin/penyiar-statistik', requireAdmin, (req, res) => {
     const query = `
         SELECT 
             id, 
@@ -496,7 +561,7 @@ app.get('/api/admin/penyiar-statistik', (req, res) => {
 });
 
 // Endpoint Admin: Mengambil riwayat naskah/laporan yang dikirim oleh penyiar tertentu
-app.get('/api/admin/penyiar-naskah/:pengguna_id', (req, res) => {
+app.get('/api/admin/penyiar-naskah/:pengguna_id', requireAdmin, (req, res) => {
     const penggunaId = req.params.pengguna_id;
     const query = `
         SELECT 
@@ -519,7 +584,7 @@ app.get('/api/admin/penyiar-naskah/:pengguna_id', (req, res) => {
     });
 });
 
-app.get('/api/profil/:id', (req, res) => {
+app.get('/api/profil/:id', requireAuth, (req, res) => {
     const userId = req.params.id;
     const query = "SELECT id, nama, universitas, waktu_magang FROM pengguna WHERE id = ?";
     db.query(query, [userId], (err, results) => {
@@ -563,7 +628,7 @@ app.get('/api/jadwal', (req, res) => {
     });
 });
 
-app.get('/api/jadwal/:pengguna_id', (req, res) => {
+app.get('/api/jadwal/:pengguna_id', requireAuth, (req, res) => {
     const penggunaId = req.params.pengguna_id;
     
     // Kueri diperbarui agar mengambil status riwayat yang paling relevan tanpa mendobelkan kartu
@@ -598,7 +663,7 @@ app.get('/api/jadwal/:pengguna_id', (req, res) => {
     });
 });
 
-app.post('/api/tambah-jadwal-mobile', (req, res) => {
+app.post('/api/tambah-jadwal-mobile', requireAuth, (req, res) => {
     const { pengguna_id, tanggal_siaran, program_siaran_id, catatan_penyiar } = req.body;
     const status_kehadiran = 'Pending'; 
 
@@ -620,7 +685,7 @@ app.post('/api/tambah-jadwal-mobile', (req, res) => {
 });
 
 // Endpoint Penyiar: Mengajukan Ganti Jadwal (Clean, tanpa duplikasi kartu)
-app.post('/api/ganti-jadwal-mobile', (req, res) => {
+app.post('/api/ganti-jadwal-mobile', requireAuth, (req, res) => {
     const { pengguna_id, jadwal_lama_id, catatan_penyiar } = req.body;
     if (!pengguna_id || !jadwal_lama_id || !catatan_penyiar) {
         return res.status(400).json({ status: 'gagal', pesan: 'Semua kolom wajib diisi!' });
@@ -639,7 +704,7 @@ app.post('/api/ganti-jadwal-mobile', (req, res) => {
     });
 });
 
-app.get('/api/admin/pengajuan-list', (req, res) => {
+app.get('/api/admin/pengajuan-list', requireAdmin, (req, res) => {
     const sql = `
         SELECT 
             rs.id AS riwayat_id,
@@ -662,7 +727,7 @@ app.get('/api/admin/pengajuan-list', (req, res) => {
     });
 });
 
-app.post('/api/admin/proses-pengajuan', (req, res) => {
+app.post('/api/admin/proses-pengajuan', requireAdmin, (req, res) => {
     const { jadwal_id, riwayat_id, aksi } = req.body;
 
     if (aksi === 'Setuju') {
@@ -735,7 +800,7 @@ app.post('/api/admin/proses-pengajuan', (req, res) => {
     }
 });
 
-app.post('/api/update-status', (req, res) => {
+app.post('/api/update-status', requireAuth, (req, res) => {
     const { riwayat_id, status_kehadiran, pengguna_id } = req.body;
 
     if (status_kehadiran === 'On Air') {
@@ -757,7 +822,7 @@ app.post('/api/update-status', (req, res) => {
     }
 });
 
-app.post('/api/submit-laporan-naskah-saja', (req, res) => {
+app.post('/api/submit-laporan-naskah-saja', requireAuth, (req, res) => {
     const { riwayat_id, naskah_nama, naskah_data } = req.body;
 
     if (!riwayat_id || !naskah_data) {
@@ -813,7 +878,7 @@ app.post('/api/submit-laporan-naskah-saja', (req, res) => {
     }
 });
 
-app.get('/api/riwayat/:pengguna_id', (req, res) => {
+app.get('/api/riwayat/:pengguna_id', requireAuth, (req, res) => {
     const penggunaId = req.params.pengguna_id;
     
     const sqlRiwayatSelesai = `
@@ -887,7 +952,18 @@ app.post('/api/ulasan', (req, res) => {
   });
 });
 
-app.get('/api/admin/ulasan', (req, res) => {
+// Endpoint Publik: Melihat daftar ulasan pendengar (tanpa perlu login)
+app.get('/api/ulasan-publik', (req, res) => {
+  const query = 'SELECT id, nama_pendengar, rating, komentar, created_at FROM ulasan_pendengar ORDER BY created_at DESC LIMIT 50';
+  db.query(query, (err, results) => {
+    if (err) {
+      return res.status(500).json({ status: 'gagal', pesan: 'Gagal mengambil ulasan' });
+    }
+    res.json({ status: 'sukses', data: results });
+  });
+});
+
+app.get('/api/admin/ulasan', requireAdmin, (req, res) => {
   const query = 'SELECT * FROM ulasan_pendengar ORDER BY created_at DESC';
   db.query(query, (err, results) => {
     if (err) {

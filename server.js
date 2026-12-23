@@ -49,6 +49,66 @@ function extractToken(req) {
     return null;
 }
 
+// Helper Cookie Signed Token untuk Web Admin EJS (100% stabil di Vercel Serverless)
+function parseCookies(req) {
+    const out = {};
+    const raw = req.headers.cookie || '';
+    raw.split(';').forEach((part) => {
+        const idx = part.indexOf('=');
+        if (idx > -1) {
+            const k = part.slice(0, idx).trim();
+            const v = part.slice(idx + 1).trim();
+            out[k] = decodeURIComponent(v);
+        }
+    });
+    return out;
+}
+
+function getWebUser(req) {
+    if (req.session && req.session.user) return req.session.user;
+    const cookies = parseCookies(req);
+    if (cookies.jbradio_web_token) {
+        return verifyAuthToken(cookies.jbradio_web_token);
+    }
+    return null;
+}
+
+function setWebAuthCookie(res, user) {
+    const token = signAuthToken({
+        id: user.id,
+        nama: user.nama,
+        role: user.role || 'user',
+        universitas: user.universitas || '',
+    });
+    const secureFlag = process.env.VERCEL ? '; Secure' : '';
+    res.setHeader(
+        'Set-Cookie',
+        `jbradio_web_token=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}${secureFlag}`
+    );
+}
+
+function clearWebAuthCookie(res) {
+    const secureFlag = process.env.VERCEL ? '; Secure' : '';
+    res.setHeader(
+        'Set-Cookie',
+        `jbradio_web_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureFlag}`
+    );
+}
+
+function requireWebAdmin(req, res, next) {
+    const user = getWebUser(req);
+    if (!user || user.role !== 'admin') return res.redirect('/login');
+    req.webUser = user;
+    next();
+}
+
+function requireWebUser(req, res, next) {
+    const user = getWebUser(req);
+    if (!user) return res.redirect('/login');
+    req.webUser = user;
+    next();
+}
+
 function requireAuth(req, res, next) {
     const user = verifyAuthToken(extractToken(req));
     if (!user) {
@@ -261,14 +321,17 @@ app.post('/login', (req, res) => {
         if (err) return res.send('Terjadi kesalahan sistem: ' + err.message);
 
         if (results.length > 0) {
-            req.session.user = results[0];
-            if (results[0].role === 'admin') {
+            const userSafe = { ...results[0] };
+            delete userSafe.password;
+            req.session.user = userSafe;
+            setWebAuthCookie(res, userSafe);
+            if (userSafe.role === 'admin') {
                 res.redirect('/admin');
             } else {
                 res.redirect('/profil-saya');
             }
         } else {
-            res.render('login', { pesan: 'Nama atau Password salah, bro!' });
+            res.render('login', { pesan: 'Nama atau Password salah.' });
         }
     });
 });
@@ -289,6 +352,7 @@ app.post('/register', (req, res) => {
 });
 
 app.get('/logout', (req, res) => {
+    clearWebAuthCookie(res);
     req.session.destroy(() => { res.redirect('/login'); });
 });
 
@@ -296,32 +360,39 @@ app.get('/logout', (req, res) => {
 // ==========================================
 // 3. KUMPULAN JALUR ADMIN & MANAJEMEN DATA WEB
 // ==========================================
-app.get('/', (req, res) => {
-    db.query('SELECT * FROM pengguna', (err, results) => {
+app.get('/', requireWebAdmin, (req, res) => {
+    db.query("SELECT id, TRIM(nama) AS nama, TRIM(REPLACE(REPLACE(IFNULL(universitas, ''), '\r', ''), '\n', '')) AS universitas, role, tanggal_mulai, tanggal_selesai FROM pengguna ORDER BY role ASC, nama ASC", (err, results) => {
         if (err) return res.send('Error: ' + err.message);
-        res.render('index', { penyiar: results });
+        res.render('index', { penyiar: results, adminUser: req.webUser });
     });
 });
 
-app.get('/admin', (req, res) => {
-    if (!req.session.user || req.session.user.role !== 'admin') return res.redirect('/login');
-
-    db.query('SELECT COUNT(*) AS total FROM pengguna', (err1, result1) => {
+app.get('/admin', requireWebAdmin, (req, res) => {
+    db.query("SELECT COUNT(*) AS total FROM pengguna WHERE role = 'user'", (err1, result1) => {
         const totalPenyiar = err1 ? 0 : result1[0].total;
-        db.query('SELECT COUNT(DISTINCT universitas) AS total_kampus FROM pengguna WHERE universitas IS NOT NULL AND universitas != "-"', (err2, result2) => {
+        db.query("SELECT COUNT(DISTINCT TRIM(REPLACE(REPLACE(universitas, '\r', ''), '\n', ''))) AS total_kampus FROM pengguna WHERE role = 'user' AND universitas IS NOT NULL AND TRIM(universitas) != '' AND TRIM(universitas) != '-'", (err2, result2) => {
             const totalKampus = err2 ? 0 : result2[0].total_kampus;
-            db.query('SELECT * FROM pengguna ORDER BY created_at DESC LIMIT 5', (err3, result3) => {
-                res.render('dashboard', { total: totalPenyiar, kampus: totalKampus, penyiarTerbaru: err3 ? [] : result3 });
+            db.query("SELECT COUNT(*) AS onair FROM riwayat_siaran WHERE status_kehadiran = 'On Air'", (errOn, resOn) => {
+                const totalOnAir = errOn ? 0 : resOn[0].onair;
+                db.query("SELECT id, TRIM(nama) AS nama, TRIM(REPLACE(REPLACE(IFNULL(universitas, ''), '\r', ''), '\n', '')) AS universitas, role FROM pengguna WHERE role = 'user' ORDER BY id DESC LIMIT 6", (err3, result3) => {
+                    res.render('dashboard', {
+                        total: totalPenyiar,
+                        kampus: totalKampus,
+                        onAirCount: totalOnAir,
+                        penyiarTerbaru: err3 ? [] : result3,
+                        adminUser: req.webUser,
+                    });
+                });
             });
         });
     });
 });
 
-app.get('/tambah', (req, res) => {
-    res.render('tambah');
+app.get('/tambah', requireWebAdmin, (req, res) => {
+    res.render('tambah', { adminUser: req.webUser });
 });
 
-app.post('/tambah', (req, res) => {
+app.post('/tambah', requireWebAdmin, (req, res) => {
     const { nama, universitas, password, role, tanggal_mulai, tanggal_selesai } = req.body;
     const sql = `INSERT INTO pengguna (nama, universitas, password, role, tanggal_mulai, tanggal_selesai, target_siaran, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), NOW())`;
     
@@ -331,12 +402,11 @@ app.post('/tambah', (req, res) => {
     });
 });
 
-app.get('/admin/laporan', (req, res) => {
-    if (!req.session.user || req.session.user.role !== 'admin') return res.redirect('/login');
+app.get('/admin/laporan', requireWebAdmin, (req, res) => {
     
     const sql = `
         SELECT riwayat_siaran.*, 
-               pengguna.nama AS nama_penyiar, 
+               TRIM(pengguna.nama) AS nama_penyiar, 
                COALESCE(ps.program_siaran, 'Belum Pilih Program') AS nama_program, 
                COALESCE(ps.waktu, '-') AS waktu 
         FROM riwayat_siaran 
@@ -348,7 +418,7 @@ app.get('/admin/laporan', (req, res) => {
 
     db.query(sql, (err, results) => {
         if (err) console.log("Error Query Admin Laporan:", err);
-        res.render('admin-laporan', { laporanList: err ? [] : results });
+        res.render('admin-laporan', { laporanList: err ? [] : results, adminUser: req.webUser });
     });
 });
 
@@ -468,10 +538,10 @@ app.post('/submit-laporan/:id', upload.fields([{ name: 'file_laporan', maxCount:
 // ==========================================
 // 5. KUMPULAN JALUR PROGRAM SIARAN (WEB)
 // ==========================================
-app.get('/program', (req, res) => {
-    db.query('SELECT * FROM program_siaran', (err, results) => {
+app.get('/program', requireWebAdmin, (req, res) => {
+    db.query('SELECT * FROM program_siaran ORDER BY waktu ASC', (err, results) => {
         if (err) return res.send('Error: ' + err.message);
-        res.render('program', { program: results });
+        res.render('program', { program: results, adminUser: req.webUser });
     });
 });
 

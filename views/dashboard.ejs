@@ -3,154 +3,88 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Admin - Portal Penyiar</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
-    <style> 
-        .hover-white:hover { color: white !important; } 
-        
-        /* Desain Modern & Konsisten */
-        body {
-            background-color: #f8fafc;
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-        }
-
-        /* Kartu Statistik Elegan dengan Efek Halus */
-        .stat-card {
-            border: none;
-            border-radius: 20px;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-        }
-        .stat-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
-        }
-
-        /* Kartu Tema Utama (Hijau Gelap Khas JB Radio) */
-        .card-theme-primary {
-            background: linear-gradient(135deg, #022c22 0%, #059669 100%);
-            color: white;
-        }
-
-        /* Tabel Modern */
-        .table td {
-            white-space: normal !important;
-            word-wrap: break-word;
-            padding-top: 14px;
-            padding-bottom: 14px;
-            color: #334155;
-        }
-        .table th {
-            font-size: 12px;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            color: #64748b;
-            background-color: #f8fafc !important;
-            border-bottom: 2px solid #e2e8f0 !important;
-        }
-    </style>
+    <title>Dashboard — JB Radio Super Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/admin-theme.css">
 </head>
 <body>
-    <div class="d-flex">
-        
-        <!-- MEMANGGIL SIDEBAR TERPUSAT DARI PARTIALS -->
-        <%- include('partials/sidebar') %>
+    <%- include('partials/sidebar') %>
 
-        <!-- KONTEN UTAMA (Diberi margin-left agar tidak tertutup sidebar fixed) -->
-        <div class="flex-grow-1 p-5 min-vh-100" style="margin-left: 260px;">
-            
-            <!-- HEADER SAMBUTAN -->
-            <div class="mb-4">
-                <h2 class="fw-bold text-dark mb-1">Selamat Datang, Admin! 👋</h2>
-                <p class="text-secondary mb-0">Pantau ringkasan data penyiar magang hari ini secara real-time.</p>
+    <main class="admin-main">
+        <div class="page-header">
+            <div>
+                <h1>Dashboard Utama</h1>
+                <p>Ringkasan penyiar magang dan aktivitas siaran Jogja Belajar Radio.</p>
+            </div>
+            <a href="/tambah" class="btn-emerald">
+                <i class="bi bi-plus-lg"></i> Tambah Penyiar
+            </a>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card featured">
+                <div>
+                    <div class="stat-label">Total Penyiar</div>
+                    <div class="stat-value"><%= total %></div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-people"></i></div>
             </div>
 
-            <!-- KARTU STATISTIK -->
-            <div class="row g-4 mb-5">
-                <div class="col-md-4">
-                    <div class="card stat-card card-theme-primary">
-                        <div class="card-body p-4 d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="text-white-50 fw-bold text-uppercase fs-7 mb-1">Total Penyiar</h6>
-                                <h1 class="display-5 fw-bold mb-0"><%= total %></h1>
-                            </div>
-                            <div class="p-3 bg-white bg-opacity-10 rounded-4">
-                                <i class="bi bi-person-badge fs-2 text-white"></i>
-                            </div>
-                        </div>
-                    </div>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">Sedang On Air</div>
+                    <div class="stat-value"><%= typeof onAirCount !== 'undefined' ? onAirCount : 0 %></div>
                 </div>
-
-                <div class="col-md-4">
-                    <div class="card stat-card bg-white border border-light">
-                        <div class="card-body p-4 d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="text-secondary fw-bold text-uppercase fs-7 mb-1">Sedang Siaran</h6>
-                                <h1 class="display-5 fw-bold text-dark mb-0">2</h1>
-                            </div>
-                            <div class="p-3 rounded-4" style="background-color: #ecfdf5;">
-                                <i class="bi bi-mic-fill fs-2 text-success"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="card stat-card bg-white border border-light">
-                        <div class="card-body p-4 d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="text-secondary fw-bold text-uppercase fs-7 mb-1">Total Kampus</h6>
-                                <h1 class="display-5 fw-bold text-dark mb-0"><%= kampus %></h1>
-                            </div>
-                            <div class="p-3 rounded-4" style="background-color: #fffbeb;">
-                                <i class="bi bi-buildings fs-2 text-warning"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <div class="stat-icon"><i class="bi bi-broadcast"></i></div>
             </div>
 
-            <!-- TABEL PENDAFTAR TERBARU -->
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-bold text-dark mb-0">Pendaftar Terbaru</h5>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">Kampus Mitra</div>
+                    <div class="stat-value"><%= kampus %></div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-buildings"></i></div>
             </div>
+        </div>
 
-            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-                <div class="card-body p-0">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th class="ps-4 py-3">Nama Penyiar</th>
-                                <th class="py-3">Universitas</th>
-                                <th class="py-3 pe-4">Role</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+        <div class="panel-card">
+            <div class="panel-card-head">
+                <h2>Penyiar Terbaru</h2>
+                <a href="/" class="btn-outline">Lihat Semua</a>
+            </div>
+            <div class="table-wrap">
+                <table class="clean-table">
+                    <thead>
+                        <tr>
+                            <th>Nama Penyiar</th>
+                            <th>Universitas / Instansi</th>
+                            <th>Peran</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (penyiarTerbaru.length === 0) { %>
+                            <tr><td colspan="3" style="text-align: center; color: #94a3b8; padding: 28px;">Belum ada data penyiar.</td></tr>
+                        <% } else { %>
                             <% penyiarTerbaru.forEach((p) => { %>
                                 <tr>
-                                    <td class="ps-4 fw-semibold text-dark">
-                                        <div class="d-flex align-items-center">
-                                            <div class="rounded-circle bg-secondary bg-opacity-10 text-secondary d-flex justify-content-center align-items-center me-3 fw-bold" style="width: 36px; height: 36px; font-size: 14px;">
-                                                <%= p.nama ? p.nama.charAt(0).toUpperCase() : 'P' %>
-                                            </div>
-                                            <%= p.nama %>
+                                    <td>
+                                        <div class="user-cell">
+                                            <div class="user-dot"><%= p.nama ? p.nama.charAt(0).toUpperCase() : 'P' %></div>
+                                            <span><%= p.nama %></span>
                                         </div>
                                     </td>
-                                    <td class="text-secondary"><%= p.universitas ? p.universitas : '-' %></td>
-                                    <td class="pe-4">
-                                        <span class="badge px-3 py-2 rounded-pill bg-success bg-opacity-10 text-success fw-semibold">
-                                            <%= p.role %>
-                                        </span>
-                                    </td>
+                                    <td><%= p.universitas || '-' %></td>
+                                    <td><span class="pill pill-emerald"><%= p.role %></span></td>
                                 </tr>
                             <% }) %>
-                        </tbody>
-                    </table>
-                </div>
+                        <% } %>
+                    </tbody>
+                </table>
             </div>
-
         </div>
-    </div>
+    </main>
 </body>
 </html>

@@ -202,60 +202,79 @@ if (process.env.DB_SSL === 'true') {
 
 const db = mysql.createPool(dbConfig);
 
-db.getConnection((err, connection) => {
-    if (err) return console.error('Gagal connect:', err);
-    console.log('Mantap! Berhasil terhubung ke database', dbConfig.database);
-    // Pastikan tabel penyimpanan file naskah cloud tersedia (agar PDF bisa dibuka 24 jam di Vercel)
-    connection.query(`
-        CREATE TABLE IF NOT EXISTS naskah_files (
-            filename VARCHAR(255) PRIMARY KEY,
-            mime_type VARCHAR(120) DEFAULT 'application/pdf',
-            file_data LONGTEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    `, (tblErr) => {
-        if (tblErr) console.warn('Info tabel naskah_files:', tblErr.message);
-        connection.query(`
-            CREATE TABLE IF NOT EXISTS push_subscriptions (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                pengguna_id INT NOT NULL,
-                endpoint VARCHAR(500) NOT NULL UNIQUE,
-                p256dh TEXT NOT NULL,
-                auth TEXT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        `, () => {
-            connection.query(`
+// Pastikan tabel tambahan cloud (naskah_files, push_subscriptions, push_reminder_logs) selalu siap di Vercel Serverless
+let auxTablesPromise = null;
+function ensureAuxTables() {
+    if (!auxTablesPromise) {
+        auxTablesPromise = (async () => {
+            const p = db.promise();
+            await p.query(`
+                CREATE TABLE IF NOT EXISTS naskah_files (
+                    filename VARCHAR(255) PRIMARY KEY,
+                    mime_type VARCHAR(120) DEFAULT 'application/pdf',
+                    file_data LONGTEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            `);
+            await p.query(`
+                CREATE TABLE IF NOT EXISTS push_subscriptions (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    pengguna_id INT NOT NULL,
+                    endpoint VARCHAR(500) NOT NULL UNIQUE,
+                    p256dh TEXT NOT NULL,
+                    auth TEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            `);
+            await p.query(`
                 CREATE TABLE IF NOT EXISTS push_reminder_logs (
                     jadwal_id INT PRIMARY KEY,
                     sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
-            `, () => {
-                connection.release();
-            });
+            `);
+        })().catch((err) => {
+            auxTablesPromise = null;
+            throw err;
         });
-    });
-});
+    }
+    return auxTablesPromise;
+}
+
+ensureAuxTables().catch((err) => console.warn('Init tabel cloud:', err.message));
 
 // Helper mengirim Web Push Notification ke semua perangkat terdaftar milik penyiar tertentu
-function sendPushToUser(penggunaId, title, body, url = '/app/') {
-    if (!vapidReady || !penggunaId) return;
-    db.query('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE pengguna_id = ?', [penggunaId], (err, subs) => {
-        if (err || !subs || subs.length === 0) return;
+async function sendPushToUser(penggunaId, title, body, url = '/app/') {
+    if (!vapidReady || !penggunaId) return 0;
+    try {
+        await ensureAuxTables();
+        const [subs] = await db.promise().query(
+            'SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE pengguna_id = ?',
+            [penggunaId]
+        );
+        if (!subs || subs.length === 0) return 0;
         const payload = JSON.stringify({ title, body, url });
-        subs.forEach((s) => {
-            const subscription = {
-                endpoint: s.endpoint,
-                keys: { p256dh: s.p256dh, auth: s.auth },
-            };
-            webpush.sendNotification(subscription, payload).catch((pushErr) => {
-                // Hapus subscription kadaluarsa (404 / 410)
-                if (pushErr && (pushErr.statusCode === 404 || pushErr.statusCode === 410)) {
-                    db.query('DELETE FROM push_subscriptions WHERE id = ?', [s.id], () => {});
+        let okCount = 0;
+        await Promise.allSettled(
+            subs.map(async (s) => {
+                const subscription = {
+                    endpoint: s.endpoint,
+                    keys: { p256dh: s.p256dh, auth: s.auth },
+                };
+                try {
+                    await webpush.sendNotification(subscription, payload);
+                    okCount++;
+                } catch (pushErr) {
+                    if (pushErr && (pushErr.statusCode === 404 || pushErr.statusCode === 410)) {
+                        await db.promise().query('DELETE FROM push_subscriptions WHERE id = ?', [s.id]).catch(() => {});
+                    }
                 }
-            });
-        });
-    });
+            })
+        );
+        return okCount;
+    } catch (err) {
+        console.warn('sendPushToUser warning:', err.message);
+        return 0;
+    }
 }
 
 // Endpoint Web Push: Ambil VAPID Public Key
@@ -270,50 +289,54 @@ app.get('/api/push/public-key', (req, res) => {
 });
 
 // Endpoint Web Push: Daftarkan perangkat penyiar/admin untuk menerima notifikasi
-app.post('/api/push/subscribe', requireAuth, (req, res) => {
+app.post('/api/push/subscribe', requireAuth, async (req, res) => {
     const sub = req.body && req.body.subscription;
     if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) {
         return res.status(400).json({ status: 'gagal', pesan: 'Data subscription tidak lengkap.' });
     }
-    const sql = `
-        INSERT INTO push_subscriptions (pengguna_id, endpoint, p256dh, auth)
-        VALUES (?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE pengguna_id = VALUES(pengguna_id), p256dh = VALUES(p256dh), auth = VALUES(auth)
-    `;
-    db.query(sql, [req.authUser.id, sub.endpoint, sub.keys.p256dh, sub.keys.auth], (err) => {
-        if (err) return res.status(500).json({ status: 'gagal', pesan: err.message });
-        sendPushToUser(
+    try {
+        await ensureAuxTables();
+        const sql = `
+            INSERT INTO push_subscriptions (pengguna_id, endpoint, p256dh, auth)
+            VALUES (?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE pengguna_id = VALUES(pengguna_id), p256dh = VALUES(p256dh), auth = VALUES(auth)
+        `;
+        await db.promise().query(sql, [req.authUser.id, sub.endpoint, sub.keys.p256dh, sub.keys.auth]);
+        await sendPushToUser(
             req.authUser.id,
             'Notifikasi JB Radio Aktif',
             'Kamu akan menerima pengingat otomatis sebelum jam siaran dimulai.'
         );
         res.json({ status: 'sukses', pesan: 'Notifikasi siaran berhasil diaktifkan!' });
-    });
+    } catch (err) {
+        res.status(500).json({ status: 'gagal', pesan: err.message });
+    }
 });
 
 // Endpoint Cron Gratis (panggil tiap 5-10 menit via cron-job.org): Kirim pengingat 15 menit sebelum siaran
-app.get('/api/cron/kirim-pengingat', (req, res) => {
-    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+app.get('/api/cron/kirim-pengingat', async (req, res) => {
+    if (!vapidReady) {
         return res.json({ status: 'skip', pesan: 'VAPID keys belum diatur di server.' });
     }
-    const sql = `
-        SELECT j.id AS jadwal_id, j.pengguna_id, ps.program_siaran, ps.waktu
-        FROM jadwal j
-        JOIN program_siaran ps ON j.program_siaran_id = ps.id
-        LEFT JOIN push_reminder_logs rl ON rl.jadwal_id = j.id
-        WHERE j.tanggal_siaran = DATE(DATE_ADD(NOW(), INTERVAL 7 HOUR))
-          AND j.status = 'Terjadwal'
-          AND rl.jadwal_id IS NULL
-    `;
-    db.query(sql, (err, rows) => {
-        if (err) return res.status(500).json({ status: 'error', pesan: err.message });
+    try {
+        await ensureAuxTables();
+        const sql = `
+            SELECT j.id AS jadwal_id, j.pengguna_id, ps.program_siaran, ps.waktu
+            FROM jadwal j
+            JOIN program_siaran ps ON j.program_siaran_id = ps.id
+            LEFT JOIN push_reminder_logs rl ON rl.jadwal_id = j.id
+            WHERE j.tanggal_siaran = DATE(DATE_ADD(NOW(), INTERVAL 7 HOUR))
+              AND j.status = 'Terjadwal'
+              AND rl.jadwal_id IS NULL
+        `;
+        const [rows] = await db.promise().query(sql);
 
         const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
         const nowMins = nowWib.getUTCHours() * 60 + nowWib.getUTCMinutes();
         let sentCount = 0;
 
-        (rows || []).forEach((r) => {
-            if (!r.waktu || !r.waktu.includes('-')) return;
+        for (const r of (rows || [])) {
+            if (!r.waktu || !r.waktu.includes('-')) continue;
             const startStr = r.waktu.split('-')[0].trim().replace(/\./g, ':');
             const [sh, sm] = startStr.split(':');
             const startMins = parseInt(sh, 10) * 60 + parseInt(sm || '0', 10);
@@ -323,17 +346,19 @@ app.get('/api/cron/kirim-pengingat', (req, res) => {
             if (diff >= 0 && diff <= 20) {
                 sentCount++;
                 const label = diff === 0 ? 'Sekarang waktunya siaran' : `${diff} menit lagi giliran siaran kamu`;
-                sendPushToUser(
+                await sendPushToUser(
                     r.pengguna_id,
                     'Pengingat Siaran JB Radio',
                     `${label}: ${r.program_siaran} (${r.waktu} WIB).`
                 );
-                db.query('INSERT IGNORE INTO push_reminder_logs (jadwal_id) VALUES (?)', [r.jadwal_id], () => {});
+                await db.promise().query('INSERT IGNORE INTO push_reminder_logs (jadwal_id) VALUES (?)', [r.jadwal_id]).catch(() => {});
             }
-        });
+        }
 
         res.json({ status: 'sukses', checked: (rows || []).length, reminders_sent: sentCount });
-    });
+    } catch (err) {
+        res.status(500).json({ status: 'error', pesan: err.message });
+    }
 });
 
 // Route khusus melayani file naskah (/uploads/:filename) dari disk lokal ATAU database cloud TiDB
@@ -352,7 +377,8 @@ app.get('/uploads/:filename', (req, res) => {
         }
     }
 
-    db.query('SELECT mime_type, file_data FROM naskah_files WHERE filename = ?', [filename], (err, results) => {
+    ensureAuxTables().then(() => {
+        db.query('SELECT mime_type, file_data FROM naskah_files WHERE filename = ?', [filename], (err, results) => {
         if (err) return res.status(500).send('Gagal mengambil file naskah dari database.');
         if (!results || results.length === 0) {
             return res.status(404).send(`
@@ -373,7 +399,8 @@ app.get('/uploads/:filename', (req, res) => {
         res.setHeader('Content-Type', row.mime_type || 'application/pdf');
         res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
         return res.send(buffer);
-    });
+        });
+    }).catch(() => res.status(500).send('Gagal menyiapkan tabel naskah di database.'));
 });
 
 // Rute untuk Halaman Monitor TV On-Air (Digital Signage) - Sinkron WIB & TiDB Cloud
@@ -1068,28 +1095,32 @@ app.post('/api/submit-laporan-naskah-saja', requireAuth, (req, res) => {
         }
 
         // Simpan permanen ke database cloud (TiDB / MySQL) agar selalu bisa dibuka 24 jam
-        db.query(
-            `INSERT INTO naskah_files (filename, mime_type, file_data) VALUES (?, ?, ?)`,
-            [naskahFilename, mimeType, cleanNaskahData],
-            (fileErr) => {
-                if (fileErr) {
-                    console.error('Gagal simpan file ke DB:', fileErr);
-                    return res.status(500).json({ status: 'error', pesan: 'Gagal menyimpan file naskah: ' + fileErr.message });
-                }
-
-                db.query(
-                    `UPDATE riwayat_siaran SET status_kehadiran = 'Selesai', file_laporan = ?, updated_at = NOW() WHERE id = ?`,
-                    [naskahFilename, riwayat_id],
-                    (err) => {
-                        if (err) {
-                            console.error("Gagal update DB:", err);
-                            return res.status(500).json({ status: 'error', pesan: 'Gagal update database: ' + err.message });
-                        }
-                        res.json({ status: 'sukses', pesan: 'Laporan naskah berhasil disimpan!' });
+        ensureAuxTables().then(() => {
+            db.query(
+                `INSERT INTO naskah_files (filename, mime_type, file_data) VALUES (?, ?, ?)`,
+                [naskahFilename, mimeType, cleanNaskahData],
+                (fileErr) => {
+                    if (fileErr) {
+                        console.error('Gagal simpan file ke DB:', fileErr);
+                        return res.status(500).json({ status: 'error', pesan: 'Gagal menyimpan file naskah: ' + fileErr.message });
                     }
-                );
-            }
-        );
+
+                    db.query(
+                        `UPDATE riwayat_siaran SET status_kehadiran = 'Selesai', file_laporan = ?, updated_at = NOW() WHERE id = ?`,
+                        [naskahFilename, riwayat_id],
+                        (err) => {
+                            if (err) {
+                                console.error("Gagal update DB:", err);
+                                return res.status(500).json({ status: 'error', pesan: 'Gagal update database: ' + err.message });
+                            }
+                            res.json({ status: 'sukses', pesan: 'Laporan naskah berhasil disimpan!' });
+                        }
+                    );
+                }
+            );
+        }).catch((tblErr) => {
+            res.status(500).json({ status: 'error', pesan: 'Gagal menyiapkan tabel naskah: ' + tblErr.message });
+        });
     } catch (e) {
         console.error("Gagal decode Base64 Naskah:", e);
         res.status(500).json({ status: 'error', pesan: 'Gagal memproses file di server: ' + e.message });

@@ -4,7 +4,9 @@
    ===================================================== */
 
 const STREAM_URL = "https://live.jbradio.jogjabelajar.org/stream";
-const DEFAULT_CLOUD_API = window.location.origin;
+const DEFAULT_CLOUD_API = window.location.hostname.endsWith("github.io")
+  ? "https://radio-node-self.vercel.app"
+  : window.location.origin;
 const STORAGE_KEYS = {
   apiBase: "jbradio_api_base_url",
   session: "jbradio_user_session",
@@ -26,7 +28,9 @@ function resolveInitialApiBase() {
 
   try {
     const saved = localStorage.getItem(STORAGE_KEYS.apiBase);
-    if (saved && /^https?:\/\//i.test(saved)) return saved.replace(/\/+$/, "");
+    if (saved && /^https?:\/\//i.test(saved) && !/github\.io/i.test(saved)) {
+      return saved.replace(/\/+$/, "");
+    }
   } catch {}
 
   const host = window.location.hostname;

@@ -10,13 +10,18 @@ const fs = require('fs');
 const cors = require('cors'); 
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
-app.use(cors()); 
-app.use(express.json({ limit: '50mb' })); 
+app.use(cors());
+app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(express.static('public'));
 app.set('view engine', 'ejs');
+
+// Endpoint ringan untuk health check & keep-alive (Render / UptimeRobot)
+app.get('/health', (req, res) => {
+    res.json({ status: 'ok', service: 'jb-radio-api', time: new Date().toISOString() });
+});
 
 app.use(session({
     secret: process.env.SESSION_SECRET || 'change-session-secret-in-env',
@@ -34,16 +39,27 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage: storage });
 
-const db = mysql.createConnection({
+const dbConfig = {
     host: process.env.DB_HOST || 'localhost',
+    port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'tekkomdik_radio'
-});
+    database: process.env.DB_NAME || 'tekkomdik_radio',
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+};
 
-db.connect((err) => {
+if (process.env.DB_SSL === 'true') {
+    dbConfig.ssl = { rejectUnauthorized: false };
+}
+
+const db = mysql.createPool(dbConfig);
+
+db.getConnection((err, connection) => {
     if (err) return console.error('Gagal connect:', err);
-    console.log('Mantap! Berhasil terhubung ke database tekkomdik_radio.');
+    console.log('Mantap! Berhasil terhubung ke database', dbConfig.database);
+    connection.release();
 });
 
 // Rute untuk Halaman Monitor TV On-Air (Digital Signage) - Update Urutan Terbaru

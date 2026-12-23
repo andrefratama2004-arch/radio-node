@@ -19,7 +19,7 @@ app.use(express.static('public'));
 app.set('view engine', 'ejs');
 
 app.use(session({
-    secret: 'rahasia-negara-tekkomdik',
+    secret: process.env.SESSION_SECRET || 'change-session-secret-in-env',
     resave: false,
     saveUninitialized: true
 }));
@@ -35,10 +35,10 @@ const storage = multer.diskStorage({
 const upload = multer({ storage: storage });
 
 const db = mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'tekkomdik_radio'
+    host: process.env.DB_HOST || 'localhost',
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    database: process.env.DB_NAME || 'tekkomdik_radio'
 });
 
 db.connect((err) => {

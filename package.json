@@ -19,6 +19,7 @@
     "express-session": "^1.19.0",
     "multer": "^2.4.0",
     "mysql2": "^3.24.4",
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "web-push": "^4.0.0"
   }
 }

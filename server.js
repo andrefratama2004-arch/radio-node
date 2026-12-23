@@ -9,10 +9,18 @@ const path = require('path');
 const fs = require('fs');
 const cors = require('cors');
 const crypto = require('crypto');
+const webpush = require('web-push');
 
 const app = express();
 const port = process.env.PORT || 3000;
 const AUTH_SECRET = process.env.SESSION_SECRET || 'change-session-secret-in-env';
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:admin@jbradio.jogjabelajar.org';
+
+if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+}
 
 // ==========================================
 // HELPER TOKEN AUTENTIKASI (JWT-style HMAC-SHA256)
@@ -199,7 +207,121 @@ db.getConnection((err, connection) => {
         )
     `, (tblErr) => {
         if (tblErr) console.warn('Info tabel naskah_files:', tblErr.message);
-        connection.release();
+        connection.query(`
+            CREATE TABLE IF NOT EXISTS push_subscriptions (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                pengguna_id INT NOT NULL,
+                endpoint VARCHAR(500) NOT NULL UNIQUE,
+                p256dh TEXT NOT NULL,
+                auth TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        `, () => {
+            connection.query(`
+                CREATE TABLE IF NOT EXISTS push_reminder_logs (
+                    jadwal_id INT PRIMARY KEY,
+                    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            `, () => {
+                connection.release();
+            });
+        });
+    });
+});
+
+// Helper mengirim Web Push Notification ke semua perangkat terdaftar milik penyiar tertentu
+function sendPushToUser(penggunaId, title, body, url = '/app/') {
+    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !penggunaId) return;
+    db.query('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE pengguna_id = ?', [penggunaId], (err, subs) => {
+        if (err || !subs || subs.length === 0) return;
+        const payload = JSON.stringify({ title, body, url });
+        subs.forEach((s) => {
+            const subscription = {
+                endpoint: s.endpoint,
+                keys: { p256dh: s.p256dh, auth: s.auth },
+            };
+            webpush.sendNotification(subscription, payload).catch((pushErr) => {
+                // Hapus subscription kadaluarsa (404 / 410)
+                if (pushErr && (pushErr.statusCode === 404 || pushErr.statusCode === 410)) {
+                    db.query('DELETE FROM push_subscriptions WHERE id = ?', [s.id], () => {});
+                }
+            });
+        });
+    });
+}
+
+// Endpoint Web Push: Ambil VAPID Public Key
+app.get('/api/push/public-key', (req, res) => {
+    if (!VAPID_PUBLIC_KEY) {
+        return res.status(503).json({ status: 'gagal', pesan: 'VAPID_PUBLIC_KEY belum diatur di server.' });
+    }
+    res.json({ status: 'sukses', publicKey: VAPID_PUBLIC_KEY });
+});
+
+// Endpoint Web Push: Daftarkan perangkat penyiar/admin untuk menerima notifikasi
+app.post('/api/push/subscribe', requireAuth, (req, res) => {
+    const sub = req.body && req.body.subscription;
+    if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) {
+        return res.status(400).json({ status: 'gagal', pesan: 'Data subscription tidak lengkap.' });
+    }
+    const sql = `
+        INSERT INTO push_subscriptions (pengguna_id, endpoint, p256dh, auth)
+        VALUES (?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE pengguna_id = VALUES(pengguna_id), p256dh = VALUES(p256dh), auth = VALUES(auth)
+    `;
+    db.query(sql, [req.authUser.id, sub.endpoint, sub.keys.p256dh, sub.keys.auth], (err) => {
+        if (err) return res.status(500).json({ status: 'gagal', pesan: err.message });
+        sendPushToUser(
+            req.authUser.id,
+            'Notifikasi JB Radio Aktif',
+            'Kamu akan menerima pengingat otomatis sebelum jam siaran dimulai.'
+        );
+        res.json({ status: 'sukses', pesan: 'Notifikasi siaran berhasil diaktifkan!' });
+    });
+});
+
+// Endpoint Cron Gratis (panggil tiap 5-10 menit via cron-job.org): Kirim pengingat 15 menit sebelum siaran
+app.get('/api/cron/kirim-pengingat', (req, res) => {
+    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+        return res.json({ status: 'skip', pesan: 'VAPID keys belum diatur di server.' });
+    }
+    const sql = `
+        SELECT j.id AS jadwal_id, j.pengguna_id, ps.program_siaran, ps.waktu
+        FROM jadwal j
+        JOIN program_siaran ps ON j.program_siaran_id = ps.id
+        LEFT JOIN push_reminder_logs rl ON rl.jadwal_id = j.id
+        WHERE j.tanggal_siaran = DATE(DATE_ADD(NOW(), INTERVAL 7 HOUR))
+          AND j.status = 'Terjadwal'
+          AND rl.jadwal_id IS NULL
+    `;
+    db.query(sql, (err, rows) => {
+        if (err) return res.status(500).json({ status: 'error', pesan: err.message });
+
+        const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
+        const nowMins = nowWib.getUTCHours() * 60 + nowWib.getUTCMinutes();
+        let sentCount = 0;
+
+        (rows || []).forEach((r) => {
+            if (!r.waktu || !r.waktu.includes('-')) return;
+            const startStr = r.waktu.split('-')[0].trim().replace(/\./g, ':');
+            const [sh, sm] = startStr.split(':');
+            const startMins = parseInt(sh, 10) * 60 + parseInt(sm || '0', 10);
+            const diff = startMins - nowMins;
+
+            // Kirim pengingat jika siaran mulai dalam 0 sampai 20 menit ke depan
+            if (diff >= 0 && diff <= 20) {
+                sentCount++;
+                const label = diff === 0 ? 'Sekarang waktunya siaran' : `${diff} menit lagi giliran siaran kamu`;
+                sendPushToUser(
+                    r.pengguna_id,
+                    'Pengingat Siaran JB Radio',
+                    `${label}: ${r.program_siaran} (${r.waktu} WIB).`
+                );
+                db.query('INSERT IGNORE INTO push_reminder_logs (jadwal_id) VALUES (?)', [r.jadwal_id], () => {});
+            }
+        });
+
+        res.json({ status: 'sukses', checked: (rows || []).length, reminders_sent: sentCount });
     });
 });
 
@@ -600,6 +722,15 @@ app.post('/api/admin/tambah-jadwal', requireAdmin, (req, res) => {
 
       db.query(sqlRiwayat, [jadwalBaruId, pengguna_id], (errRiwayat) => {
         if (errRiwayat) return res.status(500).json({ status: 'error', pesan: errRiwayat.message });
+        db.query('SELECT program_siaran, waktu FROM program_siaran WHERE id = ?', [program_siaran_id], (eP, rP) => {
+          const namaAcara = rP && rP[0] ? rP[0].program_siaran : 'Program Siaran';
+          const waktuAcara = rP && rP[0] ? rP[0].waktu : '';
+          sendPushToUser(
+            pengguna_id,
+            'Jadwal Siaran Baru Ditetapkan',
+            `Anda dijadwalkan siaran ${namaAcara} pada ${tanggal_siaran} pukul ${waktuAcara} WIB.`
+          );
+        });
         res.json({ status: 'sukses', pesan: 'Jadwal berhasil ditetapkan oleh admin!' });
       });
     });
@@ -808,11 +939,12 @@ app.post('/api/admin/proses-pengajuan', requireAdmin, (req, res) => {
     if (aksi === 'Setuju') {
         // PERIKSA JENIS PENGAJUAN (Apakah ini pengajuan TAMBAH atau GANTI)
         // Kita cek dari riwayat_siaran sebelum mengambil tindakan
-        db.query(`SELECT catatan_penyiar FROM riwayat_siaran WHERE id = ?`, [riwayat_id], (err, results) => {
+        db.query(`SELECT pengguna_id, catatan_penyiar FROM riwayat_siaran WHERE id = ?`, [riwayat_id], (err, results) => {
             if (err) return res.status(500).json({ status: 'error', pesan: err.message });
             
             if (results.length > 0) {
                 const catatan = results[0].catatan_penyiar || '';
+                const targetUserId = results[0].pengguna_id;
                 
                 // JIKA INI ADALAH PENGAJUAN "GANTI JADWAL"
                 if (catatan.includes('[PENGAJUAN GANTI JADWAL]')) {
@@ -823,7 +955,7 @@ app.post('/api/admin/proses-pengajuan', requireAdmin, (req, res) => {
                         // 2. Hapus jadwal utamanya agar hilang total dari kalender dan beranda penyiar
                         db.query(`DELETE FROM jadwal WHERE id = ?`, [jadwal_id], (err2) => {
                             if (err2) return res.status(500).json({ status: 'error', pesan: err2.message });
-                            
+                            sendPushToUser(targetUserId, 'Pengajuan Ganti Jadwal Disetujui', 'Admin telah menyetujui permohonan ganti jadwal Anda.');
                             return res.json({ 
                                 status: 'sukses', 
                                 pesan: 'Pengajuan Ganti Jadwal disetujui. Jadwal lama berhasil dihapus dari sistem!' 
@@ -838,7 +970,7 @@ app.post('/api/admin/proses-pengajuan', requireAdmin, (req, res) => {
                         
                         db.query(`UPDATE riwayat_siaran SET status_kehadiran = 'Proses', updated_at = NOW() WHERE id = ?`, [riwayat_id], (err2) => {
                             if (err2) return res.status(500).json({ status: 'error', pesan: err2.message });
-                            
+                            sendPushToUser(targetUserId, 'Pengajuan Jadwal Disetujui', 'Jadwal siaran baru Anda telah disetujui oleh Admin!');
                             return res.json({ status: 'sukses', pesan: 'Jadwal Baru berhasil disetujui!' });
                         });
                     });

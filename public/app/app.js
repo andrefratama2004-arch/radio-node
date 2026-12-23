@@ -1439,6 +1439,71 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // === WEB PUSH NOTIFICATION SUBSCRIPTION (Untuk Pengingat Siaran) ===
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  const enablePushBtn = document.getElementById("penyiarEnablePushBtn");
+  if (enablePushBtn && "Notification" in window && Notification.permission === "granted") {
+    enablePushBtn.textContent = "Notif Aktif";
+  }
+
+  enablePushBtn?.addEventListener("click", async () => {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      showToast("Browser ini belum mendukung Push Notification. Install app ke Layar Utama terlebih dahulu.");
+      return;
+    }
+
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        showToast("Izin notifikasi ditolak. Aktifkan di pengaturan browser/HP.");
+        return;
+      }
+
+      enablePushBtn.textContent = "Menghubungkan...";
+      const keyRes = await apiRequest("/api/push/public-key");
+      if (!keyRes || keyRes.status !== "sukses" || !keyRes.publicKey) {
+        enablePushBtn.textContent = "Aktifkan Notif";
+        showToast("Kunci notifikasi (VAPID) belum diatur di Vercel.");
+        return;
+      }
+
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyRes.publicKey),
+        });
+      }
+
+      const saveRes = await apiRequest("/api/push/subscribe", {
+        method: "POST",
+        body: JSON.stringify({ subscription: sub }),
+      });
+
+      if (saveRes.status === "sukses") {
+        enablePushBtn.textContent = "Notif Aktif";
+        showToast("Notifikasi siaran aktif! Kamu akan diingatkan 15 menit sebelum siaran.");
+      } else {
+        enablePushBtn.textContent = "Aktifkan Notif";
+        showToast(saveRes.pesan || "Gagal menyimpan langganan notifikasi.");
+      }
+    } catch (err) {
+      enablePushBtn.textContent = "Aktifkan Notif";
+      showToast(err.message || "Gagal mengaktifkan notifikasi.");
+    }
+  });
+
   // === INIT ===
   function refreshAllPublicData() {
     refreshPublicSchedule();

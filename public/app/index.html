@@ -370,7 +370,10 @@
 
         <div class="hero-badge-row">
           <div class="magang-badge" id="penyiarMasaMagang">Siklus Magang Aktif</div>
-          <button type="button" class="cal-gold-btn" id="penyiarOpenCalBtn">Kalender</button>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="cal-gold-btn" id="penyiarEnablePushBtn">Aktifkan Notif</button>
+            <button type="button" class="cal-gold-btn" id="penyiarOpenCalBtn">Kalender</button>
+          </div>
         </div>
       </div>
 
@@ -662,6 +665,6 @@
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

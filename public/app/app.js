@@ -267,7 +267,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  portalActionBtn.addEventListener("click", () => {
+  function openPortalFromAnywhere() {
     const isPublicActive = document.getElementById("view-public").classList.contains("active");
     if (isPublicActive) {
       if (session) {
@@ -278,7 +278,10 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       switchAppView("public");
     }
-  });
+  }
+
+  portalActionBtn.addEventListener("click", openPortalFromAnywhere);
+  document.getElementById("mobilePortalBtn")?.addEventListener("click", openPortalFromAnywhere);
 
   document.getElementById("brandHomeBtn")?.addEventListener("click", () => switchAppView("public"));
   document.getElementById("backToPublicFromLogin")?.addEventListener("click", () => switchAppView("public"));

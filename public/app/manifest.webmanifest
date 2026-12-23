@@ -1,0 +1,19 @@
+{
+  "name": "JB Radio — Jogja Belajar Radio",
+  "short_name": "JB Radio",
+  "description": "Streaming Live, Jadwal Siaran, Request Lagu, & Portal Penyiar Jogja Belajar Radio (Balai Tekkomdik DIY).",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#022c22",
+  "theme_color": "#022c22",
+  "icons": [
+    {
+      "src": "/app/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

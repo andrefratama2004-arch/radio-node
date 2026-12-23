@@ -142,6 +142,11 @@ app.get('/health', (req, res) => {
     res.json({ status: 'ok', service: 'jb-radio-api', time: new Date().toISOString() });
 });
 
+// Redirect bersih untuk Aplikasi PWA mandiri JB Radio
+app.get('/app', (req, res) => {
+    res.redirect('/app/');
+});
+
 app.use(session({
     secret: process.env.SESSION_SECRET || 'change-session-secret-in-env',
     resave: false,

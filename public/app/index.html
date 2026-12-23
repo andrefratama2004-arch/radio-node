@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#022c22" />
+  <title>JB Radio — Jogja Belajar Radio</title>
+  <meta
+    name="description"
+    content="Streaming Live Jogja Belajar Radio (Balai Tekkomdik DIY) — Jadwal siaran real-time, sapa & request lagu, portal penyiar, dan panel admin."
+  />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="app-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JB Radio" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css?v=12" />
+</head>
+<body>
+  <!-- TOP APP BAR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHomeBtn" role="button" tabindex="0">
+        <img src="jbradio-logo.png" alt="JB Radio Logo" class="brand-logo" />
+        <div class="brand-divider" aria-hidden="true"></div>
+        <div class="brand-caption">
+          <span class="brand-station">Jogja Belajar Radio</span>
+          <span class="brand-org">Balai Tekkomdik DIY</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="clock-pill" id="liveClock" title="Waktu Lokal">
+          <span class="clock-dot"></span>
+          <span id="liveClockText">--:-- WIB</span>
+        </div>
+        <button type="button" class="nav-pill primary" id="portalActionBtn">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span id="portalActionLabel">Portal</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MODE 1: BERANDA PUBLIK (Pendengar)
+       ========================================================= -->
+  <div id="view-public" class="app-view active">
+    <main class="studio-layout" data-mobile-view="live">
+      <!-- LEFT / MOBILE TAB 1: LIVE PLAYER -->
+      <section class="player-column" id="screen-live">
+        <div class="player-card">
+          <div class="player-top-meta">
+            <div class="live-badge">
+              <span class="live-dot"></span>
+              <span>ON AIR</span>
+            </div>
+            <span class="quality-badge">LIVE STREAM</span>
+          </div>
+
+          <button
+            type="button"
+            class="vinyl-btn"
+            id="playToggleBtn"
+            aria-label="Putar atau jeda siaran live JB Radio"
+          >
+            <div class="vinyl-disc" id="vinylDisc">
+              <div class="vinyl-sheen"></div>
+              <div class="vinyl-groove g1"></div>
+              <div class="vinyl-groove g2"></div>
+              <div class="vinyl-groove g3"></div>
+            </div>
+            <div class="vinyl-core">
+              <svg id="iconPlay" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" style="margin-left: 3px;">
+                <path d="M8 5.14v14l11-7-11-7z"/>
+              </svg>
+              <svg id="iconPause" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" hidden>
+                <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>
+              </svg>
+              <span class="spinner" id="iconLoading" hidden></span>
+            </div>
+          </button>
+
+          <div class="equalizer" id="equalizer" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <div class="broadcast-meta">
+            <h1 class="show-title" id="activeShowTitle">JB RADIO - SUARA EDUKASI</h1>
+            <p class="show-host" id="activeShowMeta">Penyiar: JB RADIO · Balai Tekkomdik DIY</p>
+            <div class="show-genre-pill" id="activeShowGenre">Suara Edukasi &amp; Hiburan DIY</div>
+          </div>
+
+          <p class="stream-status" id="streamStatus">
+            Ketuk tombol di atas untuk memutar siaran
+          </p>
+
+          <div class="volume-box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            <input
+              type="range"
+              id="volumeSlider"
+              min="0"
+              max="100"
+              step="5"
+              value="90"
+              autocomplete="off"
+              aria-label="Volume audio"
+            />
+            <span class="vol-val" id="volumeLabel">90%</span>
+          </div>
+        </div>
+
+        <!-- BANNER INSTALL APLIKASI (PWA — Seperti Download APK di HP) -->
+        <div class="install-app-card" id="installAppCard">
+          <div class="install-app-left">
+            <img src="app-icon.png" alt="JB Radio" class="install-app-icon" />
+            <div>
+              <strong>Install Aplikasi JB Radio</strong>
+              <span>Pasang di layar HP agar akses lebih cepat</span>
+            </div>
+          </div>
+          <button type="button" class="install-app-btn" id="installAppBtn">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Install</span>
+          </button>
+        </div>
+
+        <!-- MOBILE QUICK SHORTCUTS -->
+        <div class="mobile-shortcuts">
+          <div class="shortcut-heading">MENU</div>
+
+          <button type="button" class="shortcut-row" data-mobile-goto="chat">
+            <span class="shortcut-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+            </span>
+            <span class="shortcut-text">
+              <strong>Sapa &amp; Request Lagu</strong>
+              <small>Kirim salam &amp; request ke studio</small>
+            </span>
+            <svg class="shortcut-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button type="button" class="shortcut-row" data-mobile-goto="jadwal">
+            <span class="shortcut-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+            </span>
+            <span class="shortcut-text">
+              <strong>Jadwal Siaran</strong>
+              <small>Program edukasi &amp; hiburan hari ini</small>
+            </span>
+            <svg class="shortcut-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button type="button" class="shortcut-row" id="openReviewBtnMobile">
+            <span class="shortcut-icon star">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </span>
+            <span class="shortcut-text">
+              <strong>Beri Ulasan &amp; Rating</strong>
+              <small id="mobileRatingSub">Nilai kualitas siaran JB Radio</small>
+            </span>
+            <svg class="shortcut-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+        <!-- DESKTOP RATING SUMMARY -->
+        <div class="rating-summary-card desktop-only">
+          <div class="rating-summary-left">
+            <div class="rating-score-big">
+              <span class="star-gold">★</span>
+              <span id="avgRatingText">0.0</span>
+            </div>
+            <div>
+              <strong>Nilai Siaran</strong>
+              <span id="totalReviewText">0 ulasan pendengar</span>
+            </div>
+          </div>
+          <button type="button" class="btn-solid-sm" id="openReviewBtn">Beri Rating</button>
+        </div>
+      </section>
+
+      <!-- RIGHT / MOBILE TABS 2, 3, 4 -->
+      <section class="content-column">
+        <div class="studio-tabs desktop-only" role="tablist">
+          <button type="button" class="studio-tab active" data-panel="jadwal" role="tab" aria-selected="true">Jadwal</button>
+          <button type="button" class="studio-tab" data-panel="chat" role="tab" aria-selected="false">
+            Request <span class="tab-badge" id="chatCountBadge">0</span>
+          </button>
+          <button type="button" class="studio-tab" data-panel="ulasan" role="tab" aria-selected="false">Ulasan</button>
+        </div>
+
+        <!-- PANEL JADWAL -->
+        <div class="studio-panel active" id="panel-jadwal">
+          <div class="panel-head">
+            <div>
+              <h2>Jadwal Siaran</h2>
+              <p id="todayInfoText">Memuat jadwal hari ini...</p>
+            </div>
+            <div class="filter-pills">
+              <button type="button" class="chip active" data-jfilter="today">Hari Ini</button>
+              <button type="button" class="chip" data-jfilter="all">Semua</button>
+            </div>
+          </div>
+          <div class="schedule-grid" id="scheduleList"></div>
+        </div>
+
+        <!-- PANEL CHAT -->
+        <div class="studio-panel" id="panel-chat">
+          <div class="panel-head">
+            <div>
+              <h2>Sapa &amp; Request Lagu</h2>
+              <p>Pesan langsung tersimpan ke ruang siaran.</p>
+            </div>
+          </div>
+          <form class="studio-form" id="chatForm">
+            <div class="form-row">
+              <input type="text" id="chatNama" placeholder="Nama panggilan" required maxlength="40" />
+              <input type="text" id="chatWilayah" placeholder="Kota / wilayah" required maxlength="40" />
+            </div>
+            <textarea id="chatPesan" rows="2" placeholder="Tulis salam atau request lagu..." required maxlength="240"></textarea>
+            <button type="submit" class="primary-btn">Kirim Pesan</button>
+          </form>
+          <div class="feed-list" id="chatList"></div>
+        </div>
+
+        <!-- PANEL ULASAN -->
+        <div class="studio-panel" id="panel-ulasan">
+          <div class="panel-head">
+            <div>
+              <h2>Ulasan Pendengar</h2>
+              <p>Masukan &amp; penilaian siaran JB Radio.</p>
+            </div>
+            <button type="button" class="chip active" id="openReviewBtn2">+ Tulis</button>
+          </div>
+          <div class="feed-list" id="reviewList"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE MINI PLAYER -->
+    <div class="mini-player" id="miniPlayer" hidden>
+      <div class="mini-player-left" data-mobile-goto="live">
+        <span class="mini-dot"></span>
+        <div class="mini-text">
+          <strong id="miniShowTitle">JB RADIO LIVE</strong>
+          <small>Sedang mengudara</small>
+        </div>
+      </div>
+      <button type="button" class="mini-play-btn" id="miniPlayBtn" aria-label="Putar atau jeda">
+        <svg id="miniIconPlay" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" hidden><path d="M8 5.14v14l11-7-11-7z"/></svg>
+        <svg id="miniIconPause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>
+      </button>
+    </div>
+
+    <!-- MOBILE BOTTOM NAV (PUBLIC) -->
+    <nav class="mobile-bottom-nav" aria-label="Navigasi publik">
+      <button type="button" class="mnav-btn active" data-mobile-tab="live">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+        <span>Live</span>
+      </button>
+      <button type="button" class="mnav-btn" data-mobile-tab="jadwal">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Jadwal</span>
+      </button>
+      <button type="button" class="mnav-btn" data-mobile-tab="chat">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Request</span>
+      </button>
+      <button type="button" class="mnav-btn" data-mobile-tab="ulasan">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>Ulasan</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- =========================================================
+       MODE 2: HALAMAN LOGIN PORTAL
+       ========================================================= -->
+  <div id="view-login" class="app-view">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <div class="auth-header">
+          <img src="jbradio-logo.png" alt="JB Radio" class="auth-logo" />
+          <h1>Masuk Portal</h1>
+          <p>Gunakan akun Penyiar atau Administrator</p>
+        </div>
+
+        <form id="portalLoginForm" class="studio-form compact">
+          <label for="loginNama">Nama Pengguna</label>
+          <input type="text" id="loginNama" placeholder="Nama pengguna..." autocomplete="username" required maxlength="60" />
+
+          <label for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" placeholder="Password..." autocomplete="current-password" required maxlength="100" />
+            <button type="button" class="toggle-pass-btn" id="togglePassBtn" aria-label="Tampilkan password">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+
+          <button type="submit" class="primary-btn" id="loginSubmitBtn" style="margin-top: 8px;">Masuk</button>
+        </form>
+
+        <details class="server-config-box">
+          <summary>Pengaturan Server API</summary>
+          <p class="server-hint">Default otomatis terhubung ke backend cloud 24 jam.</p>
+          <div class="server-input-row">
+            <input type="url" id="apiBaseInput" placeholder="https://radio-node-self.vercel.app" />
+            <button type="button" class="btn-solid-sm" id="saveApiBaseBtn">Simpan</button>
+          </div>
+          <div class="server-status-line" id="apiBaseStatus"></div>
+        </details>
+
+        <button type="button" class="ghost-btn full-w" id="backToPublicFromLogin">
+          &larr; Kembali ke Beranda
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODE 3: PORTAL PENYIAR (Hijau Jamrud + Emas + Latar Cerah)
+       ========================================================= -->
+  <div id="view-penyiar" class="app-view light-mode">
+    <div class="mobile-app-shell">
+      <!-- KARTU IDENTITAS PENYIAR HIJAU JAMRUD & EMAS -->
+      <div class="emerald-hero-card">
+        <div class="emerald-hero-top">
+          <img src="jbradio-logo.png" alt="JB Radio" class="hero-card-logo" />
+          <button type="button" class="hero-logout-btn" id="penyiarLogoutBtn" title="Keluar">
+            Keluar
+          </button>
+        </div>
+
+        <div class="hero-profile-row">
+          <div class="gold-avatar" id="penyiarAvatar">AF</div>
+          <div class="hero-profile-meta">
+            <span class="hero-welcome">HAI, SOBAT BELAJAR</span>
+            <h1 id="penyiarNamaTitle">PENYIAR MAGANG</h1>
+            <p id="penyiarKampusTitle">KAMPUS MITRA</p>
+          </div>
+        </div>
+
+        <div class="hero-badge-row">
+          <div class="magang-badge" id="penyiarMasaMagang">Siklus Magang Aktif</div>
+          <button type="button" class="cal-gold-btn" id="penyiarOpenCalBtn">Kalender</button>
+        </div>
+      </div>
+
+      <!-- KARTU ON-AIR, TIMER & PEMUTAR RADIO PENYIAR -->
+      <div class="compact-onair-card" id="penyiarOnAirCard">
+        <div class="compact-onair-top">
+          <span class="status-pill-dot" id="penyiarOnAirBadge">Standby Studio</span>
+          <span class="timer-mono" id="penyiarTimer">00:00:00</span>
+        </div>
+
+        <div class="penyiar-audio-row">
+          <div class="penyiar-audio-info">
+            <strong id="penyiarOnAirShow">JB Radio Live Stream</strong>
+            <p id="penyiarOnAirSub">Ketuk tombol play untuk memantau audio siaran.</p>
+          </div>
+          <button type="button" class="penyiar-play-btn" id="penyiarPlayBtn" aria-label="Putar atau jeda audio siaran">
+            <svg id="penyiarIconPlay" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="margin-left: 2px;">
+              <path d="M8 5.14v14l11-7-11-7z"/>
+            </svg>
+            <svg id="penyiarIconPause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="display: none;">
+              <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>
+            </svg>
+            <span class="spinner" id="penyiarIconLoading" style="display: none;"></span>
+          </button>
+        </div>
+
+        <button type="button" class="primary-btn" id="penyiarFinishActiveBtn" hidden style="margin-top: 12px;">
+          Akhiri Sesi &amp; Upload Naskah
+        </button>
+      </div>
+
+      <!-- PENYIAR SCREEN 1: JADWAL -->
+      <div class="portal-subpanel active" id="ppanel-jadwal">
+        <div class="section-row">
+          <h2>Jadwal Siaran</h2>
+        </div>
+        <div class="clean-list" id="penyiarJadwalList"></div>
+
+        <details class="expired-box" id="penyiarExpiredBox" hidden>
+          <summary id="penyiarExpiredSummary">Jadwal Terlewat (0)</summary>
+          <div class="clean-list" id="penyiarExpiredList" style="margin-top: 10px;"></div>
+        </details>
+      </div>
+
+      <!-- PENYIAR SCREEN 2: RIWAYAT -->
+      <div class="portal-subpanel" id="ppanel-riwayat">
+        <div class="section-row">
+          <h2>Riwayat Selesai</h2>
+        </div>
+        <div class="clean-list" id="penyiarRiwayatList"></div>
+      </div>
+
+      <!-- PENYIAR SCREEN 3: AJUKAN -->
+      <div class="portal-subpanel" id="ppanel-ajukan">
+        <div class="section-row">
+          <h2>Pengajuan Jadwal</h2>
+        </div>
+        <form id="penyiarAjukanForm" class="studio-form">
+          <div class="role-switch">
+            <button type="button" class="role-opt active" data-ajukan-type="tambah">Tambah Baru</button>
+            <button type="button" class="role-opt" data-ajukan-type="ganti">Ganti Jadwal</button>
+          </div>
+
+          <div id="ajukanTambahFields">
+            <label for="ajukanTanggal">Tanggal Siaran</label>
+            <input type="date" id="ajukanTanggal" />
+            <label for="ajukanProgram" style="margin-top: 8px; display: block;">Program Siaran</label>
+            <select id="ajukanProgram"></select>
+          </div>
+
+          <div id="ajukanGantiFields" hidden>
+            <label for="ajukanJadwalLama">Jadwal yang Diganti</label>
+            <select id="ajukanJadwalLama"></select>
+          </div>
+
+          <label for="ajukanCatatan">Catatan / Alasan</label>
+          <textarea id="ajukanCatatan" rows="3" placeholder="Tulis catatan atau alasan..." required></textarea>
+
+          <button type="submit" class="primary-btn">Kirim Pengajuan</button>
+        </form>
+      </div>
+
+      <!-- PENYIAR SCREEN 4: LIVE CHAT PENDENGAR -->
+      <div class="portal-subpanel" id="ppanel-chat">
+        <div class="section-row">
+          <h2>Live Chat Pendengar</h2>
+        </div>
+        <div class="clean-list" id="penyiarChatFeed"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAV PENYIAR -->
+    <nav class="portal-bottom-nav cols-4" aria-label="Navigasi penyiar">
+      <button type="button" class="pnav-btn active" data-ptab="jadwal">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Jadwal</span>
+      </button>
+      <button type="button" class="pnav-btn" data-ptab="riwayat">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Riwayat</span>
+      </button>
+      <button type="button" class="pnav-btn" data-ptab="ajukan">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <span>Ajukan</span>
+      </button>
+      <button type="button" class="pnav-btn" data-ptab="chat">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Chat</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- =========================================================
+       MODE 4: PANEL ADMINISTRATOR (Hijau Jamrud + Emas + Latar Cerah)
+       ========================================================= -->
+  <div id="view-admin" class="app-view light-mode">
+    <div class="mobile-app-shell">
+      <div class="emerald-hero-card">
+        <div class="emerald-hero-top">
+          <img src="jbradio-logo.png" alt="JB Radio" class="hero-card-logo" />
+          <button type="button" class="hero-logout-btn" id="adminLogoutBtn" title="Keluar">
+            Keluar
+          </button>
+        </div>
+
+        <div class="admin-hero-title">
+          <span class="admin-gold-pill">PANEL ADMINISTRATOR</span>
+          <h1>Kontrol &amp; Monitoring</h1>
+          <p>Persetujuan jadwal, penyiar magang, &amp; ulasan siaran</p>
+        </div>
+
+        <div class="kpi-strip hero-kpi">
+          <div class="kpi-item">
+            <strong id="adminStatRating">0.0</strong>
+            <span>Rating</span>
+          </div>
+          <div class="kpi-item">
+            <strong id="adminStatUlasan">0</strong>
+            <span>Ulasan</span>
+          </div>
+          <div class="kpi-item">
+            <strong id="adminStatPending">0</strong>
+            <span>Pending</span>
+          </div>
+          <div class="kpi-item">
+            <strong id="adminStatPenyiar">0</strong>
+            <span>Penyiar</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN SCREEN 1: APPROVAL -->
+      <div class="portal-subpanel active" id="apanel-pengajuan">
+        <div class="section-row">
+          <h2>Pengajuan Pending</h2>
+        </div>
+        <div class="clean-list" id="adminPengajuanList"></div>
+      </div>
+
+      <!-- ADMIN SCREEN 2: TETAPKAN JADWAL -->
+      <div class="portal-subpanel" id="apanel-tetapkan">
+        <div class="section-row">
+          <h2>Tetapkan Jadwal</h2>
+        </div>
+        <form id="adminTetapkanForm" class="studio-form">
+          <label for="adminSelectPenyiar">Penyiar Magang</label>
+          <select id="adminSelectPenyiar"></select>
+
+          <label for="adminTanggal">Tanggal Siaran</label>
+          <input type="date" id="adminTanggal" required />
+
+          <label for="adminSelectProgram">Program Siaran</label>
+          <select id="adminSelectProgram"></select>
+
+          <button type="submit" class="primary-btn">Simpan Jadwal</button>
+        </form>
+      </div>
+
+      <!-- ADMIN SCREEN 3: PENYIAR -->
+      <div class="portal-subpanel" id="apanel-penyiar">
+        <div class="section-row">
+          <h2>Daftar Penyiar</h2>
+        </div>
+        <input type="text" id="adminSearchPenyiar" placeholder="Cari nama atau kampus..." style="margin-bottom: 12px;" />
+        <div class="clean-list" id="adminPenyiarList"></div>
+      </div>
+
+      <!-- ADMIN SCREEN 4: KALENDER -->
+      <div class="portal-subpanel" id="apanel-kalender">
+        <div class="section-row">
+          <h2>Kalender Harian</h2>
+          <input type="date" id="adminFilterTanggal" class="date-inline" />
+        </div>
+        <div class="clean-list" id="adminKalenderList"></div>
+      </div>
+
+      <!-- ADMIN SCREEN 5: ULASAN -->
+      <div class="portal-subpanel" id="apanel-ulasan">
+        <div class="section-row">
+          <h2>Ulasan Pendengar</h2>
+        </div>
+        <div class="clean-list" id="adminUlasanList"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAV ADMIN -->
+    <nav class="portal-bottom-nav cols-5" aria-label="Navigasi admin">
+      <button type="button" class="pnav-btn active" data-atab="pengajuan">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>Approval</span>
+      </button>
+      <button type="button" class="pnav-btn" data-atab="tetapkan">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <span>Jadwal</span>
+      </button>
+      <button type="button" class="pnav-btn" data-atab="penyiar">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Penyiar</span>
+      </button>
+      <button type="button" class="pnav-btn" data-atab="kalender">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Kalender</span>
+      </button>
+      <button type="button" class="pnav-btn" data-atab="ulasan">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>Ulasan</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL ULASAN & RATING -->
+  <div class="modal-backdrop" id="reviewModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+      <div class="modal-drag" aria-hidden="true"></div>
+      <div class="modal-head">
+        <div>
+          <h3 id="reviewModalTitle">Beri Penilaian</h3>
+          <p>Bagaimana pengalaman mendengarkan JB Radio?</p>
+        </div>
+        <button type="button" class="icon-close" id="closeReviewX" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="stars-row" id="starsRow" role="radiogroup" aria-label="Rating bintang">
+        <button type="button" class="star-btn active" data-star="1">★</button>
+        <button type="button" class="star-btn active" data-star="2">★</button>
+        <button type="button" class="star-btn active" data-star="3">★</button>
+        <button type="button" class="star-btn active" data-star="4">★</button>
+        <button type="button" class="star-btn active" data-star="5">★</button>
+      </div>
+      <div class="rating-label" id="ratingLabel">5 dari 5 Bintang</div>
+
+      <form id="reviewForm" class="studio-form compact">
+        <label for="reviewNama">Nama</label>
+        <input type="text" id="reviewNama" placeholder="Nama kamu..." required maxlength="50" />
+
+        <label for="reviewKomentar">Ulasan</label>
+        <textarea id="reviewKomentar" rows="3" placeholder="Tulis kesan atau masukan..." required maxlength="240"></textarea>
+
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn" id="closeReviewBtn">Batal</button>
+          <button type="submit" class="primary-btn">Kirim</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL UPLOAD NASKAH SIARAN -->
+  <div class="modal-backdrop" id="naskahModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-drag" aria-hidden="true"></div>
+      <div class="modal-head">
+        <div>
+          <h3>Upload Naskah Siaran</h3>
+          <p id="naskahShowLabel">Pilih file PDF/DOC untuk menyelesaikan sesi.</p>
+        </div>
+        <button type="button" class="icon-close" id="closeNaskahX" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="naskahForm" class="studio-form compact">
+        <label for="naskahFileInput">File Naskah (PDF / DOC)</label>
+        <input type="file" id="naskahFileInput" accept=".pdf,.doc,.docx" class="file-input" />
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn" id="closeNaskahBtn">Batal</button>
+          <button type="submit" class="primary-btn">Simpan &amp; Selesai</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=12"></script>
+</body>
+</html>

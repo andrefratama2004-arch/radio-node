@@ -866,6 +866,8 @@ document.addEventListener("DOMContentLoaded", () => {
         mulai && selesai ? `🗓️ ${mulai} s/d ${selesai}` : "🗓️ Siklus Magang Aktif";
     }
 
+    syncPushSubscriptionSilent();
+
     try {
       const [jadwalUserRes, riwayatRes, progRes] = await Promise.all([
         apiRequest(`/api/jadwal/${session.id}`),
@@ -1452,8 +1454,24 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const enablePushBtn = document.getElementById("penyiarEnablePushBtn");
-  if (enablePushBtn && "Notification" in window && Notification.permission === "granted") {
-    enablePushBtn.textContent = "Notif Aktif";
+
+  async function syncPushSubscriptionSilent() {
+    if (!session || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) return;
+      const res = await apiRequest("/api/push/subscribe", {
+        method: "POST",
+        body: JSON.stringify({ subscription: sub.toJSON ? sub.toJSON() : sub, silent: true }),
+      });
+      if (res && res.status === "sukses" && enablePushBtn) {
+        enablePushBtn.textContent = "Notif Aktif";
+      }
+    } catch {
+      // Abaikan error silent sync
+    }
   }
 
   enablePushBtn?.addEventListener("click", async () => {
@@ -1488,12 +1506,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const saveRes = await apiRequest("/api/push/subscribe", {
         method: "POST",
-        body: JSON.stringify({ subscription: sub }),
+        body: JSON.stringify({ subscription: sub.toJSON ? sub.toJSON() : sub }),
       });
 
       if (saveRes.status === "sukses") {
         enablePushBtn.textContent = "Notif Aktif";
-        showToast("Notifikasi siaran aktif! Kamu akan diingatkan 15 menit sebelum siaran.");
+        showToast("Notifikasi siaran aktif! Cek pop-up notifikasi di HP kamu.");
       } else {
         enablePushBtn.textContent = "Aktifkan Notif";
         showToast(saveRes.pesan || "Gagal menyimpan langganan notifikasi.");

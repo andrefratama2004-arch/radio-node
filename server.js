@@ -291,6 +291,7 @@ app.get('/api/push/public-key', (req, res) => {
 // Endpoint Web Push: Daftarkan perangkat penyiar/admin untuk menerima notifikasi
 app.post('/api/push/subscribe', requireAuth, async (req, res) => {
     const sub = req.body && req.body.subscription;
+    const silent = Boolean(req.body && req.body.silent);
     if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) {
         return res.status(400).json({ status: 'gagal', pesan: 'Data subscription tidak lengkap.' });
     }
@@ -302,12 +303,15 @@ app.post('/api/push/subscribe', requireAuth, async (req, res) => {
             ON DUPLICATE KEY UPDATE pengguna_id = VALUES(pengguna_id), p256dh = VALUES(p256dh), auth = VALUES(auth)
         `;
         await db.promise().query(sql, [req.authUser.id, sub.endpoint, sub.keys.p256dh, sub.keys.auth]);
-        await sendPushToUser(
-            req.authUser.id,
-            'Notifikasi JB Radio Aktif',
-            'Kamu akan menerima pengingat otomatis sebelum jam siaran dimulai.'
-        );
-        res.json({ status: 'sukses', pesan: 'Notifikasi siaran berhasil diaktifkan!' });
+        let pushSent = 0;
+        if (!silent) {
+            pushSent = await sendPushToUser(
+                req.authUser.id,
+                'Notifikasi JB Radio Aktif',
+                'Kamu akan menerima pengingat otomatis sebelum jam siaran dimulai.'
+            );
+        }
+        res.json({ status: 'sukses', pesan: 'Notifikasi siaran berhasil diaktifkan!', push_sent: pushSent });
     } catch (err) {
         res.status(500).json({ status: 'gagal', pesan: err.message });
     }
@@ -758,18 +762,28 @@ app.post('/api/admin/tambah-jadwal', requireAdmin, (req, res) => {
       const jadwalBaruId = resultJadwal.insertId;
       const sqlRiwayat = `INSERT INTO riwayat_siaran (jadwal_id, pengguna_id, catatan_penyiar, status_kehadiran, created_at, updated_at) VALUES (?, ?, 'Ditetapkan oleh Admin', 'Proses', NOW(), NOW())`;
 
-      db.query(sqlRiwayat, [jadwalBaruId, pengguna_id], (errRiwayat) => {
+      db.query(sqlRiwayat, [jadwalBaruId, pengguna_id], async (errRiwayat) => {
         if (errRiwayat) return res.status(500).json({ status: 'error', pesan: errRiwayat.message });
-        db.query('SELECT program_siaran, waktu FROM program_siaran WHERE id = ?', [program_siaran_id], (eP, rP) => {
+        let pushSent = 0;
+        try {
+          const [rP] = await db.promise().query('SELECT program_siaran, waktu FROM program_siaran WHERE id = ?', [program_siaran_id]);
           const namaAcara = rP && rP[0] ? rP[0].program_siaran : 'Program Siaran';
           const waktuAcara = rP && rP[0] ? rP[0].waktu : '';
-          sendPushToUser(
+          pushSent = await sendPushToUser(
             pengguna_id,
             'Jadwal Siaran Baru Ditetapkan',
             `Anda dijadwalkan siaran ${namaAcara} pada ${tanggal_siaran} pukul ${waktuAcara} WIB.`
           );
+        } catch (pushErr) {
+          console.warn('Push tambah-jadwal warning:', pushErr.message);
+        }
+        res.json({
+          status: 'sukses',
+          pesan: pushSent > 0
+            ? 'Jadwal berhasil ditetapkan & notifikasi terkirim ke HP penyiar!'
+            : 'Jadwal berhasil ditetapkan oleh admin!',
+          push_sent: pushSent,
         });
-        res.json({ status: 'sukses', pesan: 'Jadwal berhasil ditetapkan oleh admin!' });
       });
     });
   });
@@ -991,9 +1005,9 @@ app.post('/api/admin/proses-pengajuan', requireAdmin, (req, res) => {
                         if (err1) return res.status(500).json({ status: 'error', pesan: err1.message });
                         
                         // 2. Hapus jadwal utamanya agar hilang total dari kalender dan beranda penyiar
-                        db.query(`DELETE FROM jadwal WHERE id = ?`, [jadwal_id], (err2) => {
+                        db.query(`DELETE FROM jadwal WHERE id = ?`, [jadwal_id], async (err2) => {
                             if (err2) return res.status(500).json({ status: 'error', pesan: err2.message });
-                            sendPushToUser(targetUserId, 'Pengajuan Ganti Jadwal Disetujui', 'Admin telah menyetujui permohonan ganti jadwal Anda.');
+                            await sendPushToUser(targetUserId, 'Pengajuan Ganti Jadwal Disetujui', 'Admin telah menyetujui permohonan ganti jadwal Anda.');
                             return res.json({ 
                                 status: 'sukses', 
                                 pesan: 'Pengajuan Ganti Jadwal disetujui. Jadwal lama berhasil dihapus dari sistem!' 
@@ -1006,9 +1020,9 @@ app.post('/api/admin/proses-pengajuan', requireAdmin, (req, res) => {
                     db.query(`UPDATE jadwal SET status = 'Terjadwal', updated_at = NOW() WHERE id = ?`, [jadwal_id], (err1) => {
                         if (err1) return res.status(500).json({ status: 'error', pesan: err1.message });
                         
-                        db.query(`UPDATE riwayat_siaran SET status_kehadiran = 'Proses', updated_at = NOW() WHERE id = ?`, [riwayat_id], (err2) => {
+                        db.query(`UPDATE riwayat_siaran SET status_kehadiran = 'Proses', updated_at = NOW() WHERE id = ?`, [riwayat_id], async (err2) => {
                             if (err2) return res.status(500).json({ status: 'error', pesan: err2.message });
-                            sendPushToUser(targetUserId, 'Pengajuan Jadwal Disetujui', 'Jadwal siaran baru Anda telah disetujui oleh Admin!');
+                            await sendPushToUser(targetUserId, 'Pengajuan Jadwal Disetujui', 'Jadwal siaran baru Anda telah disetujui oleh Admin!');
                             return res.json({ status: 'sukses', pesan: 'Jadwal Baru berhasil disetujui!' });
                         });
                     });

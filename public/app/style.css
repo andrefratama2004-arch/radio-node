@@ -38,8 +38,14 @@ html, body {
   color: var(--text-dark);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
   overflow-x: hidden;
-  touch-action: manipulation;
+  overscroll-behavior-x: none;
+  touch-action: pan-y;
+}
+
+input, select, textarea {
+  font-size: 16px;
 }
 
 .app-view { display: none; min-height: calc(100vh - 58px); }

@@ -1526,6 +1526,32 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // === ANTI-ZOOM GLOBAL (iOS Safari, Android Chrome, Xiaomi/Samsung Browser) ===
+  document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+  document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
+  document.addEventListener(
+    "touchmove",
+    (e) => {
+      if (e.touches && e.touches.length > 1) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+  let lastTouchEndTime = 0;
+  document.addEventListener(
+    "touchend",
+    (e) => {
+      const now = Date.now();
+      const tag = (e.target && e.target.tagName) || "";
+      if (now - lastTouchEndTime <= 300 && !["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(tag)) {
+        e.preventDefault();
+      }
+      lastTouchEndTime = now;
+    },
+    { passive: false }
+  );
+
   // === INIT ===
   function refreshAllPublicData() {
     refreshPublicSchedule();

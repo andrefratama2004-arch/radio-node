@@ -15,7 +15,8 @@ const port = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
+app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
 
 // Endpoint ringan untuk health check & keep-alive (Render / UptimeRobot)
@@ -119,18 +120,21 @@ app.get('/uploads/:filename', (req, res) => {
     });
 });
 
-// Rute untuk Halaman Monitor TV On-Air (Digital Signage) - Update Urutan Terbaru
+// Rute untuk Halaman Monitor TV On-Air (Digital Signage) - Sinkron WIB & TiDB Cloud
 app.get('/on-air-display', (req, res) => {
-    // Mengambil semua program siaran dan menyandingkannya dengan penyiar yang bertugas
     const query = `
         SELECT 
             ps.id,
             ps.program_siaran AS nama_acara,
             ps.waktu AS jam_tayang,
             ps.jenis_musik,
-            COALESCE(p.nama, 'Belum Ditentukan') AS penyiar
+            COALESCE(NULLIF(TRIM(p.nama), ''), 'Belum Ditentukan') AS penyiar
         FROM program_siaran ps
-        LEFT JOIN jadwal j ON ps.id = j.program_siaran_id AND j.tanggal_siaran = CURDATE()
+        LEFT JOIN jadwal j 
+            ON ps.id = j.program_siaran_id 
+            AND j.tanggal_siaran = DATE(DATE_ADD(NOW(), INTERVAL 7 HOUR))
+            AND j.status != 'Pending'
+            AND j.status != 'Ditolak'
         LEFT JOIN pengguna p ON j.pengguna_id = p.id
         ORDER BY ps.waktu ASC
     `;

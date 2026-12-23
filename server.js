@@ -424,12 +424,12 @@ app.get('/api/admin/penyiar-statistik', (req, res) => {
     const query = `
         SELECT 
             id, 
-            nama, 
-            universitas, 
+            TRIM(nama) AS nama, 
+            TRIM(REPLACE(REPLACE(IFNULL(universitas, ''), '\r', ''), '\n', '')) AS universitas, 
             (SELECT COUNT(*) FROM riwayat_siaran rs WHERE rs.pengguna_id = pengguna.id AND rs.status_kehadiran = 'Selesai') AS total_siaran_selesai
         FROM pengguna
-        WHERE nama != 'IRUL SETIAWAN'
-        ORDER BY total_siaran_selesai ASC, nama ASC
+        WHERE role = 'user'
+        ORDER BY total_siaran_selesai DESC, nama ASC
     `;
     db.query(query, (err, results) => {
         if (err) {

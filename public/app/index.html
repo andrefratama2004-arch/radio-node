@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body>
   <!-- TOP APP BAR -->
@@ -565,7 +565,7 @@
               <div>
                 <label for="autoJamKerja">Slot Jam</label>
                 <select id="autoJamKerja">
-                  <option value="true">Jam Magang (08.00–16.00)</option>
+                  <option value="true">Jam Magang (06.00–12.00)</option>
                   <option value="false">Semua Slot (06.00–24.00)</option>
                 </select>
               </div>
@@ -593,6 +593,14 @@
 
           <button type="submit" class="primary-btn">Simpan Jadwal Manual</button>
         </form>
+
+        <div class="danger-zone-box">
+          <div>
+            <strong>Bersihkan Jadwal &amp; Riwayat Lama</strong>
+            <span>Menghapus seluruh jadwal &amp; riwayat siaran penyiar (akun penyiar &amp; program tetap aman).</span>
+          </div>
+          <button type="button" class="danger-outline-btn" id="adminResetJadwalBtn">Hapus Semua</button>
+        </div>
       </div>
 
       <!-- ADMIN SCREEN 3: PENYIAR -->
@@ -708,6 +716,6 @@
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

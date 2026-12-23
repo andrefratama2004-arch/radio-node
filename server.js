@@ -880,7 +880,7 @@ app.post('/api/admin/auto-jadwal', requireAdmin, async (req, res) => {
         if (!isProgramMatchDay(pr.jadwal, dow)) return false;
         if (officeOnly && pr.waktu && pr.waktu.includes('-')) {
           const startHour = parseInt(pr.waktu.split('-')[0].trim().replace(/\./g, ':').split(':')[0], 10);
-          if (Number.isFinite(startHour) && (startHour < 8 || startHour >= 16)) return false;
+          if (Number.isFinite(startHour) && (startHour < 6 || startHour >= 12)) return false;
         }
         return true;
       });
@@ -965,6 +965,23 @@ app.post('/api/admin/auto-jadwal', requireAdmin, async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ status: 'error', pesan: 'Gagal auto-jadwal: ' + err.message });
+  }
+});
+
+// Endpoint Admin: Hapus semua jadwal & riwayat siaran lama (bersih untuk siklus baru)
+app.post('/api/admin/reset-jadwal', requireAdmin, async (req, res) => {
+  try {
+    await ensureAuxTables();
+    const p = db.promise();
+    await p.query('DELETE FROM riwayat_siaran');
+    await p.query('DELETE FROM push_reminder_logs');
+    await p.query('DELETE FROM jadwal');
+    res.json({
+      status: 'sukses',
+      pesan: 'Semua jadwal & riwayat siaran lama berhasil dibersihkan!',
+    });
+  } catch (err) {
+    res.status(500).json({ status: 'error', pesan: 'Gagal menghapus jadwal: ' + err.message });
   }
 });
 

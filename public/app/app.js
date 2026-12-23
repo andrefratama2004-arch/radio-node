@@ -1462,6 +1462,35 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  document.getElementById("adminResetJadwalBtn")?.addEventListener("click", async () => {
+    const ok = window.confirm(
+      "Yakin ingin menghapus SEMUA jadwal & riwayat siaran lama?\n\nAkun penyiar, program siaran, pesan, dan ulasan tetap aman."
+    );
+    if (!ok) return;
+
+    const btn = document.getElementById("adminResetJadwalBtn");
+    btn.disabled = true;
+    btn.textContent = "Menghapus...";
+    try {
+      const json = await apiRequest("/api/admin/reset-jadwal", { method: "POST" });
+      showToast(json.pesan || "Semua jadwal & riwayat berhasil dihapus!");
+      const resultEl = document.getElementById("autoJadwalResult");
+      if (resultEl) {
+        resultEl.hidden = true;
+        resultEl.innerHTML = "";
+      }
+      if (json.status === "sukses") {
+        fetchAdminDashboard();
+        refreshPublicSchedule();
+      }
+    } catch (err) {
+      showToast(err.message || "Gagal menghapus jadwal.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Hapus Semua";
+    }
+  });
+
   // === PWA INSTALL & SERVICE WORKER ===
   const installCard = document.getElementById("installAppCard");
   const installBtn = document.getElementById("installAppBtn");

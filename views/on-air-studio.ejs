@@ -51,7 +51,6 @@
             box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), 0 0 24px rgba(16, 185, 129, 0.14);
         }
 
-        /* Mini Equalizer */
         @keyframes eqWave {
             0%, 100% { height: 5px; }
             50% { height: 22px; }
@@ -62,7 +61,6 @@
         .eq-bar-4 { animation: eqWave 0.55s infinite ease-in-out 0.25s; }
         .eq-paused { animation: none !important; height: 4px !important; }
 
-        /* Marquee Ticker */
         @keyframes marquee {
             0% { transform: translateX(0); }
             100% { transform: translateX(-100%); }
@@ -71,15 +69,13 @@
             display: inline-block;
             padding-left: 100%;
             white-space: nowrap;
-            animation: marquee 30s linear infinite;
+            animation: marquee 32s linear infinite;
         }
 
-        /* Custom thin scrollbar for schedule HUD */
         .hud-scroll::-webkit-scrollbar { width: 4px; }
         .hud-scroll::-webkit-scrollbar-track { background: transparent; }
         .hud-scroll::-webkit-scrollbar-thumb { background: rgba(16, 185, 129, 0.35); border-radius: 999px; }
 
-        /* Schedule panel transition */
         #schedule-hud {
             transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
         }
@@ -89,17 +85,15 @@
             pointer-events: none;
         }
 
-        /* Demo dock transition */
         #demo-dock {
             transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
         }
         #demo-dock.dock-hidden {
-            transform: translateY(20px) scale(0.96);
+            transform: translateY(-16px) scale(0.96);
             opacity: 0;
             pointer-events: none;
         }
 
-        /* Toast notification */
         #event-toast {
             transition: transform 0.3s ease, opacity 0.3s ease;
         }
@@ -120,8 +114,8 @@
                     <span id="studio-fallback-logo" class="font-pixel text-emerald-400 text-sm tracking-wider" style="display:none;">JB RADIO</span>
                 </div>
                 <div class="hidden sm:block leading-tight">
-                    <div class="font-pixel text-[11px] text-emerald-400 tracking-wider">VIRTUAL STUDIO</div>
-                    <div class="text-[11px] text-slate-400 font-medium">Live Isometric Monitor</div>
+                    <div class="font-pixel text-[11px] text-emerald-400 tracking-wider">JB RADIO STUDIO</div>
+                    <div class="text-[11px] text-amber-300/90 font-semibold">Halo Sobat Belajar!</div>
                 </div>
             </div>
 
@@ -144,24 +138,21 @@
         <div class="glass-hud rounded-2xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto">
             <div class="text-right pr-1">
                 <div id="live-clock" class="font-mono-num text-xl md:text-2xl font-extrabold text-emerald-400 leading-none tracking-tight">00:00:00</div>
-                <div id="live-date" class="text-[10px] text-slate-400 font-medium mt-0.5">WIB &bull; Studio Utama</div>
+                <div id="live-date" class="text-[10px] text-slate-400 font-medium mt-0.5">WIB &bull; Balai Tekkomdik DIY</div>
             </div>
 
             <div class="h-7 w-px bg-slate-700/70"></div>
 
-            <!-- Switch to Classic Monitor -->
             <a href="/on-air-display" title="Pindah ke Monitor Klasik" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
                 <span>📺</span>
                 <span class="hidden lg:inline">Mode Klasik</span>
             </a>
 
-            <!-- Toggle Schedule Panel -->
             <button id="btn-toggle-schedule" title="Sembunyikan / Tampilkan Jadwal (H)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900/90 text-emerald-300 text-xs font-semibold border border-emerald-700/60 transition cursor-pointer">
                 <span>📋</span>
                 <span class="hidden lg:inline">Jadwal</span>
             </button>
 
-            <!-- Toggle Presentation Demo Panel -->
             <button id="btn-toggle-demo" title="Panel Simulasi Presentasi (D)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-950/90 hover:bg-indigo-900/90 text-indigo-300 text-xs font-semibold border border-indigo-700/60 transition cursor-pointer">
                 <span>🎮</span>
                 <span class="hidden lg:inline">Demo</span>
@@ -172,17 +163,56 @@
     <!-- LIVE EVENT TOAST (Top Center) -->
     <div id="event-toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 glass-hud-emerald rounded-full px-4 py-1.5 flex items-center gap-2 text-xs font-semibold text-emerald-200 opacity-0 -translate-y-3 pointer-events-none">
         <span id="toast-icon">🎙️</span>
-        <span id="toast-text">Memuat status studio...</span>
+        <span id="toast-text">Halo Sobat Belajar! Memuat studio...</span>
+    </div>
+
+    <!-- PRESENTATION DEMO DOCK (Top Center below Header - Never overlaps bottom-left card!) -->
+    <div id="demo-dock" class="dock-hidden fixed top-20 left-3 z-40 glass-hud rounded-2xl p-3 border border-indigo-500/40 max-w-[440px]">
+        <div class="flex items-center justify-between gap-4 mb-2 px-1">
+            <div class="flex items-center gap-2">
+                <span class="font-pixel text-[10px] text-indigo-300">SIMULASI PRESENTASI</span>
+                <span id="demo-mode-badge" class="hidden text-[9px] px-2 py-0.5 rounded-full bg-indigo-600 text-white font-semibold">DEMO AKTIF</span>
+            </div>
+            <button id="btn-close-demo" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded cursor-pointer">✕</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="studioSim.demoAnnouncerEnter()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-semibold transition cursor-pointer">
+                🎙️ Penyiar Masuk
+            </button>
+            <button onclick="studioSim.demoShiftChange()" class="px-2.5 py-1.5 rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-[11px] font-semibold transition cursor-pointer">
+                🔄 Ganti Shift
+            </button>
+            <button onclick="studioSim.demoAddCoHost()" class="px-2.5 py-1.5 rounded-xl bg-violet-600/90 hover:bg-violet-500 text-white text-[11px] font-semibold transition cursor-pointer">
+                👥 Narasumber Mic
+            </button>
+            <button onclick="studioSim.demoVisitorFeedback()" class="px-2.5 py-1.5 rounded-xl bg-amber-600/90 hover:bg-amber-500 text-white text-[11px] font-semibold transition cursor-pointer">
+                👀 Tamu Kaca Luar
+            </button>
+            <button onclick="studioSim.demoToggleOnAir()" class="px-2.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-[11px] font-semibold transition cursor-pointer">
+                🔴 On/Off Air
+            </button>
+            <button onclick="studioSim.setTimeOverride('morning')" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 text-[11px] font-semibold border border-slate-700 transition cursor-pointer">
+                ☀️ Pagi
+            </button>
+            <button onclick="studioSim.setTimeOverride('sunset')" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-orange-300 text-[11px] font-semibold border border-slate-700 transition cursor-pointer">
+                🌅 Sore
+            </button>
+            <button onclick="studioSim.setTimeOverride('night')" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-[11px] font-semibold border border-slate-700 transition cursor-pointer">
+                🌙 Malam
+            </button>
+            <button onclick="studioSim.resetToLive()" class="px-2.5 py-1.5 rounded-xl bg-slate-700/90 hover:bg-slate-600 text-slate-100 text-[11px] font-semibold transition cursor-pointer">
+                🔁 Data Asli DB
+            </button>
+        </div>
     </div>
 
     <!-- BOTTOM-LEFT FLOATING HUD: SEDANG MENGUDARA -->
-    <aside class="fixed left-3 bottom-14 z-30 w-[320px] sm:w-[360px] glass-hud-emerald rounded-2xl p-4 pointer-events-auto">
-        <div class="flex items-center justify-between gap-2 mb-2.5">
+    <aside class="fixed left-3 bottom-14 z-30 w-[310px] sm:w-[345px] glass-hud-emerald rounded-2xl p-4 pointer-events-auto">
+        <div class="flex items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2">
                 <span id="card-live-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 <span id="card-live-label" class="font-pixel text-[10px] text-emerald-400 tracking-wider">SEDANG MENGUDARA</span>
             </div>
-            <!-- Equalizer -->
             <div class="flex items-end gap-1 h-6 bg-black/45 px-2.5 py-1 rounded-full border border-emerald-500/30">
                 <div class="eq-bar w-1 bg-emerald-400 rounded-full eq-bar-1"></div>
                 <div class="eq-bar w-1 bg-emerald-400 rounded-full eq-bar-2"></div>
@@ -191,7 +221,7 @@
             </div>
         </div>
 
-        <h1 id="current-show" class="text-lg sm:text-xl font-extrabold text-white leading-snug line-clamp-2">
+        <h1 id="current-show" class="text-base sm:text-lg font-extrabold text-white leading-snug line-clamp-2">
             Memuat Program Siaran...
         </h1>
 
@@ -201,7 +231,7 @@
             <strong id="current-announcer" class="text-emerald-300 font-bold truncate">Belum Ditentukan</strong>
         </div>
 
-        <div class="mt-3 flex flex-wrap items-center gap-2">
+        <div class="mt-2.5 flex flex-wrap items-center gap-2">
             <span id="current-time-badge" class="bg-emerald-950/90 text-emerald-300 border border-emerald-800/80 px-2.5 py-1 rounded-lg font-mono-num text-[11px] font-semibold">
                 --:-- - --:--
             </span>
@@ -210,72 +240,29 @@
             </span>
         </div>
 
-        <div class="mt-3 pt-2.5 border-t border-slate-700/60 flex items-center justify-between text-[11px] text-slate-400">
+        <div class="mt-2.5 pt-2 border-t border-slate-700/60 flex items-center justify-between text-[11px] text-slate-400">
             <span id="current-genre" class="truncate pr-2">🎵 Genre: -</span>
             <span id="sync-indicator" class="shrink-0 flex items-center gap-1.5 text-emerald-400/90 font-medium">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                Live Sync
+                DB Sync
             </span>
         </div>
     </aside>
 
     <!-- RIGHT FLOATING HUD: DAFTAR JADWAL HARI INI -->
-    <aside id="schedule-hud" class="fixed right-3 top-20 bottom-14 z-30 w-[300px] xl:w-[330px] glass-hud rounded-2xl p-3.5 flex flex-col pointer-events-auto">
+    <aside id="schedule-hud" class="fixed right-3 top-20 bottom-14 z-30 w-[290px] xl:w-[320px] glass-hud rounded-2xl p-3.5 flex flex-col pointer-events-auto">
         <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-700/60">
             <div>
                 <h2 class="font-pixel text-[11px] text-emerald-400 tracking-wider">JADWAL HARI INI</h2>
                 <p id="schedule-count" class="text-[11px] text-slate-400 mt-0.5">0 Program Siaran</p>
             </div>
-            <span class="text-[10px] font-mono-num px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">
-                STUDIO 1
+            <span class="text-[10px] font-mono-num px-2 py-0.5 rounded-md bg-slate-800 text-amber-300 border border-slate-700">
+                JB RADIO
             </span>
         </div>
 
-        <div id="schedule-list-container" class="flex-1 overflow-y-auto hud-scroll space-y-2 pr-1">
-            <!-- Diisi otomatis oleh JS dari data server -->
-        </div>
+        <div id="schedule-list-container" class="flex-1 overflow-y-auto hud-scroll space-y-2 pr-1"></div>
     </aside>
-
-    <!-- PRESENTATION DEMO DOCK (Hidden by default, toggle with 'D' or button) -->
-    <div id="demo-dock" class="dock-hidden fixed left-1/2 -translate-x-1/2 bottom-14 z-40 glass-hud rounded-2xl p-3 border border-indigo-500/40 max-w-[92vw]">
-        <div class="flex items-center justify-between gap-4 mb-2 px-1">
-            <div class="flex items-center gap-2">
-                <span class="font-pixel text-[10px] text-indigo-300">MODE SIMULASI PRESENTASI</span>
-                <span id="demo-mode-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-indigo-600 text-white font-semibold">DEMO AKTIF</span>
-            </div>
-            <button id="btn-close-demo" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded cursor-pointer">✕</button>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-            <button onclick="studioSim.demoAnnouncerEnter()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
-                🎙️ Penyiar Masuk
-            </button>
-            <button onclick="studioSim.demoShiftChange()" class="px-2.5 py-1.5 rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-semibold transition cursor-pointer">
-                🔄 Ganti Shift
-            </button>
-            <button onclick="studioSim.demoAddCoHost()" class="px-2.5 py-1.5 rounded-xl bg-violet-600/90 hover:bg-violet-500 text-white text-xs font-semibold transition cursor-pointer">
-                👥 Co-Host / Tamu Mic
-            </button>
-            <button onclick="studioSim.demoVisitorFeedback()" class="px-2.5 py-1.5 rounded-xl bg-amber-600/90 hover:bg-amber-500 text-white text-xs font-semibold transition cursor-pointer">
-                ⭐ Tamu Ulasan
-            </button>
-            <button onclick="studioSim.demoToggleOnAir()" class="px-2.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-semibold transition cursor-pointer">
-                🔴 On/Off Air
-            </button>
-            <div class="h-5 w-px bg-slate-700 mx-0.5"></div>
-            <button onclick="studioSim.setTimeOverride('morning')" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 text-xs font-semibold border border-slate-700 transition cursor-pointer">
-                ☀️ Pagi
-            </button>
-            <button onclick="studioSim.setTimeOverride('sunset')" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-orange-300 text-xs font-semibold border border-slate-700 transition cursor-pointer">
-                🌅 Sore
-            </button>
-            <button onclick="studioSim.setTimeOverride('night')" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-semibold border border-slate-700 transition cursor-pointer">
-                🌙 Malam
-            </button>
-            <button onclick="studioSim.resetToLive()" class="px-2.5 py-1.5 rounded-xl bg-slate-700/90 hover:bg-slate-600 text-slate-100 text-xs font-semibold transition cursor-pointer">
-                🔁 Data Asli
-            </button>
-        </div>
-    </div>
 
     <!-- STICKY FOOTER RUNNING TEXT -->
     <footer class="fixed bottom-0 left-0 right-0 z-30 bg-slate-950/90 backdrop-blur-md border-t border-emerald-500/30 px-4 py-2 flex items-center">
@@ -284,7 +271,7 @@
         </span>
         <div class="overflow-hidden w-full">
             <p id="marquee-text" class="marquee-track text-slate-200 text-xs font-medium">
-                Selamat datang di Studio JB Radio Balai Tekkomdik DIY &bull; Ruang Kontrol Karyawan &amp; Studio Siaran Utama &bull; Tetap mengudara dengan kualitas HD jernih &bull; Kirimkan sapaan dan ulasan kunjungan melalui aplikasi JB Radio!
+                Halo Sobat Belajar! &bull; Selamat datang di Studio JB Radio Balai Tekkomdik DIY &bull; Tetap mengudara dengan kualitas HD jernih &bull; Kirimkan sapaan, request lagu, dan ulasan kunjungan melalui aplikasi JB Radio! &bull; Halo Sobat Belajar, semangat berkarya setiap hari!
             </p>
         </div>
     </footer>
@@ -310,18 +297,18 @@
             activeShow: null,
             nextShow: null,
             activeEndTime: null,
+            minutesToNext: null,
             demoMode: false,
-            timeOverride: null, // 'morning' | 'sunset' | 'night' | null
+            timeOverride: null,
             lastFeedbackId: null,
-            doorOpenAmount: 0,  // 0..1 smooth animation for inner studio door
-            mainDoorOpen: 0,    // 0..1 smooth animation for outer entrance door
-            soundPulse: 0,
+            innerDoorOpen: 0,
+            mainDoorOpen: 0,
             particles: [],
             time: 0
         };
 
         // =========================================================================
-        // 2. ISOMETRIC PROJECTION & PALETTE HELPERS
+        // 2. ISOMETRIC PROJECTION & THEME
         // =========================================================================
         const canvas = document.getElementById('studio-canvas');
         const ctx = canvas.getContext('2d');
@@ -330,7 +317,7 @@
         let H = window.innerHeight;
         let TILE_W = 54;
         let TILE_H = 27;
-        let ORIGIN_X = W * 0.46;
+        let ORIGIN_X = W * 0.44;
         let ORIGIN_Y = H * 0.24;
 
         function resizeCanvas() {
@@ -343,22 +330,20 @@
             canvas.style.height = H + 'px';
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            // Responsive tile size so the 14x9.5 studio fits comfortably even with HUD overlays
             const scheduleVisible = !document.getElementById('schedule-hud').classList.contains('hud-hidden');
-            const usableW = scheduleVisible && W > 1024 ? W - 310 : W;
-            const scaleByW = usableW / 16.5;
-            const scaleByH = (H - 130) / 11.2;
-            TILE_W = Math.max(34, Math.min(68, Math.floor(Math.min(scaleByW, scaleByH))));
+            const usableW = scheduleVisible && W > 1024 ? W - 305 : W;
+            const scaleByW = usableW / 17.5;
+            const scaleByH = (H - 125) / 12.2;
+            TILE_W = Math.max(32, Math.min(64, Math.floor(Math.min(scaleByW, scaleByH))));
             TILE_H = Math.floor(TILE_W / 2);
 
-            // Center isometric grid (14 cols x 9.5 rows) nicely in usable area
+            // Grid spans gx: 0..14, gy: 0..10.2 (including outer viewing corridor in front of studio glass)
             ORIGIN_X = Math.floor((usableW * 0.5) - (1.8 * TILE_W * 0.5));
-            ORIGIN_Y = Math.floor(H * 0.5 - (9.2 * TILE_H * 0.5) + 18);
+            ORIGIN_Y = Math.floor(H * 0.5 - (10.2 * TILE_H * 0.5) + 12);
         }
 
         window.addEventListener('resize', resizeCanvas);
 
-        // Convert grid (gx, gy, gz) to screen (sx, sy)
         function iso(gx, gy, gz = 0) {
             return {
                 x: ORIGIN_X + (gx - gy) * (TILE_W / 2),
@@ -384,6 +369,7 @@
                     studioWallLeft: '#2b3346', studioWallRight: '#202738',
                     ctrlFloorA: '#3b475a', ctrlFloorB: '#333e50',
                     studioFloorA: '#6b4f3a', studioFloorB: '#5e4431',
+                    corridorFloorA: '#283142', corridorFloorB: '#222a38',
                     ambientTint: 'rgba(186, 230, 253, 0.04)',
                     label: 'Pagi / Siang', icon: '☀️'
                 };
@@ -396,6 +382,7 @@
                     studioWallLeft: '#30283d', studioWallRight: '#241d2e',
                     ctrlFloorA: '#423b4f', ctrlFloorB: '#393245',
                     studioFloorA: '#6e4934', studioFloorB: '#5f3e2c',
+                    corridorFloorA: '#2d263b', corridorFloorB: '#262033',
                     ambientTint: 'rgba(251, 146, 60, 0.07)',
                     label: 'Sore Senja', icon: '🌅'
                 };
@@ -407,12 +394,12 @@
                 studioWallLeft: '#1f2536', studioWallRight: '#161b29',
                 ctrlFloorA: '#293244', ctrlFloorB: '#232b3b',
                 studioFloorA: '#543c2c', studioFloorB: '#493325',
-                ambientTint: 'rgba(15, 23, 42, 0.14)',
+                corridorFloorA: '#1c2333', corridorFloorB: '#171d2b',
+                ambientTint: 'rgba(15, 23, 42, 0.13)',
                 label: 'Malam', icon: '🌙'
             };
         }
 
-        // Deterministic color generator per character name
         function hashString(str) {
             let h = 2166136261;
             for (let i = 0; i < str.length; i++) {
@@ -437,7 +424,7 @@
         }
 
         // =========================================================================
-        // 3. LOW-LEVEL ISOMETRIC PRIMITIVES
+        // 3. ISOMETRIC PRIMITIVES
         // =========================================================================
         function drawPoly(pts, fill, stroke = null, lineWidth = 1) {
             ctx.beginPath();
@@ -455,7 +442,6 @@
             }
         }
 
-        // Draw an extruded isometric box from (x,y,z) with size (dx, dy, dz)
         function drawIsoBox(x, y, z, dx, dy, dz, colTop, colLeft, colRight, strokeCol = null) {
             const p000 = iso(x, y, z);
             const p100 = iso(x + dx, y, z);
@@ -467,15 +453,12 @@
             const p111 = iso(x + dx, y + dy, z + dz);
             const p011 = iso(x, y + dy, z + dz);
 
-            // Left visible face (facing +y)
             drawPoly([p010, p110, p111, p011], colLeft, strokeCol, 0.7);
-            // Right visible face (facing +x)
             drawPoly([p100, p110, p111, p101], colRight, strokeCol, 0.7);
-            // Top face
             drawPoly([p001, p101, p111, p011], colTop, strokeCol, 0.7);
         }
 
-        function drawTile(gx, gy, fill, stroke = 'rgba(0,0,0,0.12)') {
+        function drawTile(gx, gy, fill, stroke = 'rgba(0,0,0,0.13)') {
             drawPoly([
                 iso(gx, gy, 0),
                 iso(gx + 1, gy, 0),
@@ -484,75 +467,127 @@
             ], fill, stroke, 0.8);
         }
 
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
         // =========================================================================
-        // 4. WAYPOINTS & CHARACTER SYSTEM
+        // 4. NEW EXACT ROOM FLOORPLAN & WAYPOINTS
         // =========================================================================
-        // Floor layout:
-        // Control Room (Ruang Kontrol Karyawan): gx 0..6, gy 0..9
-        // Dividing Glass Wall + Inner Door:      gx = 6.5 (door at gy 5.2..6.6)
-        // Broadcast Room (Ruang Siaran Radio):   gx 7..13, gy 0..9
+        // LEFT ROOM (gx: 0..6.4, gy: 0..7.8): RUANG SIARAN RADIO
+        //   - Penyiar Utama duduk di (gx: 3.3, gy: 1.55) MENGHADAP DEPAN (+y / ke layar!)
+        //   - Meja Penyiar Utama di depannya (gx: 2.0..4.8, gy: 2.1..3.1) -> Mixer di kiri penyiar + 2 Monitor + Mic 1
+        //   - 2 Meja/Kursi Tamu berjejer di depan meja penyiar (gy: 4.55) MENGHADAP KE PENYIAR UTAMA (membelakangi layar!)
+        //   - Kursi tunggu di dalam ruang siaran (gx: 0.7, gy: 5.0 & gy: 6.3)
+        //   - Kaca Pembatas Depan (gy = 7.8, gx: 0.8..5.8) -> Orang dari luar (koridor gy: 8.6..9.6) bisa melihat ke dalam!
+        //
+        // DIVIDING WALL (gx = 6.5, gy: 0..7.8):
+        //   - Pintu masuk ke Ruang Radio di dekat pintu masuk karyawan (gy: 1.1..2.5) + Lampu ON AIR di atasnya!
+        //   - Kaca kontrol penghubung (gy: 2.8..6.2)
+        //
+        // RIGHT ROOM (gx: 6.7..13.5, gy: 0..7.8): RUANG KONTROL KARYAWAN
+        //   - Pintu Masuk Utama di dinding belakang (gx: 7.4..8.7, gy: 0)
+        //   - Pas buka pintu, di depan ada 3 MEJA KARYAWAN BERJEJER menghadap ke depan (ke layar!)
+        //   - Di sebelah kanan (gx = 13.4) ada SEKAT KACA KECIL untuk memantau
+        //   - Furnitur lengkap: Rak Server, Lemari Arsip, Meja Kopi & Dispenser, Papan Jadwal, Tanaman
         const WAYPOINTS = {
-            main_door_out:  { x: -0.4, y: 2.4 },
-            main_door_in:   { x: 0.9,  y: 2.4 },
-            ctrl_hall_top:  { x: 3.0,  y: 2.4 },
-            ctrl_hall_mid:  { x: 4.8,  y: 4.6 },
-            inner_door_out: { x: 5.8,  y: 5.8 },
-            inner_door_in:  { x: 7.4,  y: 5.8 },
-            studio_center:  { x: 8.6,  y: 5.4 },
-            // 3 Mic Seats at Broadcast Table (facing the table at gx ~10.4..11.2)
-            mic_seat_1:     { x: 9.4,  y: 2.6, sitDir: 'right', role: 'host' },   // Depan Mixer & Dual Monitor
-            mic_seat_2:     { x: 9.4,  y: 3.9, sitDir: 'right', role: 'cohost' }, // Mic 2
-            mic_seat_3:     { x: 9.4,  y: 5.2, sitDir: 'right', role: 'guest' },  // Mic 3
-            // Waiting Chairs inside Broadcast Room (bottom area)
-            wait_seat_1:    { x: 8.4,  y: 7.8, sitDir: 'up' },
-            wait_seat_2:    { x: 9.8,  y: 7.8, sitDir: 'up' },
-            // 3 Employee Desks inside Control Room
-            emp_desk_1:     { x: 1.5,  y: 5.0, sitDir: 'down' },
-            emp_desk_2:     { x: 3.1,  y: 6.2, sitDir: 'down' },
-            emp_desk_3:     { x: 4.6,  y: 7.4, sitDir: 'down' },
-            server_check:   { x: 4.8,  y: 1.4, sitDir: 'up' }
+            // Pintu masuk utama Ruang Karyawan (dinding belakang atas)
+            main_door_out:   { x: 8.05, y: -0.45 },
+            main_door_in:    { x: 8.05, y: 1.45 },
+            // Pintu dalam dari Ruang Karyawan (sebelah kiri pintu masuk) ke Ruang Radio
+            inner_door_out:  { x: 7.15, y: 1.8 },
+            inner_door_in:   { x: 5.65, y: 1.8 },
+            studio_aisle:    { x: 5.4,  y: 3.8 },
+            studio_front:    { x: 3.4,  y: 6.4 },
+
+            // Kursi Penyiar Utama (menghadap depan/layar!)
+            mic_seat_1:      { x: 3.3,  y: 1.55, sitDir: 'down', role: 'host' },
+            // 2 Kursi Narasumber/Co-Host berjejer di depan penyiar utama (membelakangi layar!)
+            mic_seat_2:      { x: 2.55, y: 5.25, sitDir: 'up',   role: 'cohost' },
+            mic_seat_3:      { x: 4.15, y: 5.25, sitDir: 'up',   role: 'guest' },
+
+            // Kursi Tunggu di dalam Ruang Siaran
+            wait_seat_1:     { x: 0.9,  y: 4.9,  sitDir: 'right' },
+            wait_seat_2:     { x: 0.9,  y: 6.2,  sitDir: 'right' },
+
+            // 3 Meja Karyawan berjejer menghadap depan/layar!
+            emp_desk_1:      { x: 7.9,  y: 3.7,  sitDir: 'down' },
+            emp_desk_2:      { x: 9.75, y: 3.7,  sitDir: 'down' },
+            emp_desk_3:      { x: 11.6, y: 3.7,  sitDir: 'down' },
+
+            // Titik aktivitas pegawai biar makin hidup!
+            coffee_corner:   { x: 12.1, y: 1.7,  sitDir: 'up' },
+            server_rack:     { x: 10.2, y: 1.4,  sitDir: 'up' },
+            glass_peek:      { x: 7.2,  y: 5.5,  sitDir: 'left' },
+            right_monitor:   { x: 12.5, y: 5.4,  sitDir: 'right' },
+            ctrl_chat_spot:  { x: 9.2,  y: 6.1,  sitDir: 'up' },
+
+            // Koridor luar di depan kaca pembatas studio (untuk tamu yang melihat dari luar!)
+            outer_entry:     { x: 0.2,  y: 9.1 },
+            outer_view_1:    { x: 2.6,  y: 8.95, sitDir: 'up' },
+            outer_view_2:    { x: 4.3,  y: 8.95, sitDir: 'up' },
+            outer_exit:      { x: 6.8,  y: 9.2 }
         };
 
-        // Route builder between logical spots so characters walk through doors properly
         function buildPath(fromPos, targetKey) {
             const target = WAYPOINTS[targetKey];
             if (!target) return [];
-            const inStudioStart = fromPos.x >= 6.5;
-            const inStudioEnd = target.x >= 6.5;
+
+            // Outer viewing corridor visitors stay outside the front glass
+            if (targetKey.startsWith('outer_')) {
+                return [{ x: target.x, y: target.y }];
+            }
+
+            const inStudioStart = fromPos.x < 6.5;
+            const inStudioEnd = target.x < 6.5;
             const pts = [];
 
             if (!inStudioStart && inStudioEnd) {
-                // Control room -> Inner door -> Studio
-                if (fromPos.x < 0.5) pts.push(WAYPOINTS.main_door_in);
-                pts.push(WAYPOINTS.ctrl_hall_mid);
+                // Control Room -> Inner Door (left of main entrance) -> Broadcast Room
+                if (fromPos.y < 0.5) pts.push(WAYPOINTS.main_door_in);
                 pts.push(WAYPOINTS.inner_door_out);
                 pts.push(WAYPOINTS.inner_door_in);
-                pts.push(WAYPOINTS.studio_center);
+                if (targetKey !== 'mic_seat_1') {
+                    pts.push(WAYPOINTS.studio_aisle);
+                    if (targetKey === 'wait_seat_1' || targetKey === 'wait_seat_2' || targetKey === 'mic_seat_2' || targetKey === 'mic_seat_3') {
+                        pts.push(WAYPOINTS.studio_front);
+                    }
+                }
             } else if (inStudioStart && !inStudioEnd) {
-                // Studio -> Inner door -> Control room
-                pts.push(WAYPOINTS.studio_center);
+                // Broadcast Room -> Inner Door -> Control Room
+                if (fromPos.y > 3.2) pts.push(WAYPOINTS.studio_aisle);
                 pts.push(WAYPOINTS.inner_door_in);
                 pts.push(WAYPOINTS.inner_door_out);
-                pts.push(WAYPOINTS.ctrl_hall_mid);
-                if (targetKey === 'main_door_out') {
-                    pts.push(WAYPOINTS.ctrl_hall_top);
-                    pts.push(WAYPOINTS.main_door_in);
-                }
-            } else if (!inStudioStart && !inStudioEnd) {
-                if (fromPos.x < 0.5 && targetKey !== 'main_door_out') pts.push(WAYPOINTS.main_door_in);
-                if (targetKey === 'main_door_out') {
-                    pts.push(WAYPOINTS.ctrl_hall_top);
-                    pts.push(WAYPOINTS.main_door_in);
-                }
+                if (targetKey === 'main_door_out') pts.push(WAYPOINTS.main_door_in);
+            } else if (inStudioStart && inStudioEnd) {
+                // Moving inside Broadcast Room around desks
+                pts.push(WAYPOINTS.studio_aisle);
+                if (targetKey !== 'mic_seat_1') pts.push(WAYPOINTS.studio_front);
             } else {
-                // Inside studio moving between seats
-                pts.push(WAYPOINTS.studio_center);
+                // Moving inside Control Room around the 3 desks row
+                if (fromPos.y < 0.5 && targetKey !== 'main_door_out') pts.push(WAYPOINTS.main_door_in);
+                if (fromPos.y > 4.8 && target.y < 2.8) pts.push({ x: 12.6, y: 3.4 });
+                if (fromPos.y < 2.8 && target.y > 4.8) pts.push({ x: 7.2, y: 2.9 });
+                if (targetKey === 'main_door_out') pts.push(WAYPOINTS.main_door_in);
             }
 
             pts.push({ x: target.x, y: target.y });
             return pts;
         }
 
+        // =========================================================================
+        // 5. CHARACTER CLASS & LIVELY STAFF ROUTINES
+        // =========================================================================
         let charIdCounter = 1;
         const characters = [];
 
@@ -566,15 +601,16 @@
                 this.y = opts.y ?? WAYPOINTS.main_door_out.y;
                 this.path = [];
                 this.speed = opts.speed || 2.15;
-                this.state = opts.initialState || 'idle'; // 'walking' | 'sitting' | 'idle'
+                this.state = opts.initialState || 'idle';
                 this.targetKey = opts.targetKey || null;
-                this.facing = opts.facing || 'right';
+                this.facing = opts.facing || 'down';
                 this.walkPhase = Math.random() * 10;
                 this.bubble = opts.bubble || '';
                 this.bubbleTimer = opts.bubbleDuration || 0;
+                this.holdingCoffee = false;
                 this.removeOnArrive = false;
                 this.onArrive = null;
-                this.staffTimer = 4 + Math.random() * 10;
+                this.staffTimer = 2.5 + Math.random() * 6;
                 this.homeDesk = opts.homeDesk || null;
             }
 
@@ -585,7 +621,7 @@
                 this.onArrive = onArrive;
             }
 
-            say(text, duration = 5.5) {
+            say(text, duration = 5) {
                 this.bubble = text;
                 this.bubbleTimer = duration;
             }
@@ -617,7 +653,9 @@
                             const wp = WAYPOINTS[this.targetKey];
                             if (wp && wp.sitDir) {
                                 this.facing = wp.sitDir;
-                                this.state = 'sitting';
+                                this.state = this.targetKey.startsWith('emp_desk') || this.targetKey.startsWith('mic_seat') || this.targetKey.startsWith('wait_seat')
+                                    ? 'sitting'
+                                    : 'idle';
                             } else {
                                 this.state = 'idle';
                             }
@@ -632,45 +670,78 @@
                         this.y += (dy / dist) * step;
                         this.walkPhase += dt * 11;
                     }
-                } else if (this.role === 'staff' && this.homeDesk) {
-                    // Ambient lively behavior for the 3 control room employees
+                } else if (this.role === 'staff' && this.homeDesk && this.state !== 'walking') {
+                    // Varied, lively staff routines!
                     this.staffTimer -= dt;
                     if (this.staffTimer <= 0) {
-                        this.staffTimer = 9 + Math.random() * 14;
-                        if (this.targetKey === this.homeDesk && Math.random() < 0.35) {
-                            this.say('🔧 Cek rak audio', 3.5);
-                            this.walkTo('server_check', () => {
-                                setTimeout(() => {
-                                    if (characters.includes(this)) {
-                                        this.walkTo(this.homeDesk, () => {
-                                            this.say('✅ Sinyal stabil', 3);
-                                        });
-                                    }
-                                }, 3200);
-                            });
-                        } else if (this.targetKey === this.homeDesk) {
-                            const lines = [
-                                '🎧 Audio jernih!',
-                                '📊 Monitor aman',
-                                '📋 Cek rundown',
-                                '💻 Input log siaran',
-                                '📡 Stream HD OK'
-                            ];
-                            this.say(lines[Math.floor(Math.random() * lines.length)], 3.8);
+                        this.staffTimer = 7 + Math.random() * 9;
+                        if (this.targetKey === this.homeDesk) {
+                            const roll = Math.random();
+                            if (roll < 0.24) {
+                                // Walk to coffee corner!
+                                this.say('☕ Ambil kopi dulu...', 3.2);
+                                this.walkTo('coffee_corner', () => {
+                                    this.holdingCoffee = true;
+                                    this.say('☕ Segar! Lanjut kerja', 3.2);
+                                    setTimeout(() => {
+                                        if (characters.includes(this)) {
+                                            this.walkTo(this.homeDesk, () => {
+                                                this.holdingCoffee = false;
+                                            });
+                                        }
+                                    }, 2800);
+                                });
+                            } else if (roll < 0.46) {
+                                // Peek through studio glass!
+                                this.say('👀 Pantau studio dulu', 3.2);
+                                this.walkTo('glass_peek', () => {
+                                    this.say(state.isOnAir ? '👍 Siaran lancar jaya!' : '🎧 Studio standby', 3.5);
+                                    setTimeout(() => {
+                                        if (characters.includes(this)) this.walkTo(this.homeDesk);
+                                    }, 3200);
+                                });
+                            } else if (roll < 0.66) {
+                                // Check server & audio rack
+                                this.say('🔧 Cek rak server', 3.2);
+                                this.walkTo('server_rack', () => {
+                                    this.say('📡 Sinyal HD stabil!', 3.2);
+                                    setTimeout(() => {
+                                        if (characters.includes(this)) this.walkTo(this.homeDesk);
+                                    }, 2800);
+                                });
+                            } else if (roll < 0.82) {
+                                // Check right glass monitoring partition
+                                this.say('📋 Cek monitor kanan', 3.2);
+                                this.walkTo('right_monitor', () => {
+                                    this.say('✅ Semua terpantau OK', 3.2);
+                                    setTimeout(() => {
+                                        if (characters.includes(this)) this.walkTo(this.homeDesk);
+                                    }, 2600);
+                                });
+                            } else {
+                                // Say something lively at desk
+                                const deskLines = [
+                                    '🎧 Audio jernih!',
+                                    '📋 Update jadwal DB',
+                                    '💻 Cek streaming HD',
+                                    '✨ Halo Sobat Belajar!',
+                                    '📊 Traffic pendengar naik!'
+                                ];
+                                this.say(deskLines[Math.floor(Math.random() * deskLines.length)], 3.8);
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Spawn the 3 permanent control room staff at their 3 desks
         function initControlRoomStaff() {
             const staffSpecs = [
                 { name: 'Op. Audio', desk: 'emp_desk_1', style: { shirt: '#0ea5e9', hair: '#1e1b18', skin: '#f1c27d', pants: '#1e293b' } },
                 { name: 'Produser',  desk: 'emp_desk_2', style: { shirt: '#10b981', hair: '#3f2a1d', skin: '#ffdbac', pants: '#1e293b' } },
                 { name: 'Admin IT',  desk: 'emp_desk_3', style: { shirt: '#6366f1', hair: '#27272a', skin: '#e0ac69', pants: '#1e293b' } }
             ];
-            staffSpecs.forEach(s => {
+            staffSpecs.forEach((s, idx) => {
                 const wp = WAYPOINTS[s.desk];
                 const c = new StudioCharacter({
                     name: s.name,
@@ -683,12 +754,31 @@
                     initialState: 'sitting',
                     style: s.style
                 });
+                // Stagger initial timers so staff move at different times
+                c.staffTimer = 2 + idx * 3.5;
                 characters.push(c);
             });
         }
 
+        // Occasional ambient passerby outside the front viewing glass looking into the radio studio!
+        let ambientViewerTimer = 14;
+        function maybeSpawnOuterViewer(dt) {
+            ambientViewerTimer -= dt;
+            if (ambientViewerTimer > 0) return;
+            ambientViewerTimer = 22 + Math.random() * 18;
+            if (characters.some(c => c.role === 'visitor')) return;
+
+            const names = ['Sobat Belajar', 'Pengunjung', 'Siswa Magang'];
+            const name = names[Math.floor(Math.random() * names.length)];
+            spawnOuterGlassVisitor({
+                nama: name,
+                rating: 5,
+                saran: 'Wah keren lagi siaran!'
+            }, false);
+        }
+
         // =========================================================================
-        // 5. DRAWING THE ISOMETRIC STUDIO ENVIRONMENT
+        // 6. DRAWING THE REDESIGNED ISOMETRIC STUDIO
         // =========================================================================
         function drawStudioScene() {
             const theme = getAmbientTheme();
@@ -700,176 +790,271 @@
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, W, H);
 
-            // Subtle ambient radial glow behind studio
-            const glowCenter = iso(8.5, 4.5, 0);
-            const rad = ctx.createRadialGradient(glowCenter.x, glowCenter.y, 20, glowCenter.x, glowCenter.y, TILE_W * 8);
+            // Subtle ambient radial glow
+            const glowCenter = iso(6.5, 4.5, 0);
+            const rad = ctx.createRadialGradient(glowCenter.x, glowCenter.y, 20, glowCenter.x, glowCenter.y, TILE_W * 8.5);
             rad.addColorStop(0, state.isOnAir ? 'rgba(16, 185, 129, 0.14)' : 'rgba(56, 189, 248, 0.08)');
             rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = rad;
             ctx.fillRect(0, 0, W, H);
 
-            // 1. FLOOR SLAB (Base platform)
-            drawIsoBox(0, 0, -0.45, 13.5, 9.2, 0.45, '#1e293b', '#0f172a', '#162033');
+            // 1. BASE PLATFORM (includes main rooms + outer viewing walkway in front of studio glass)
+            drawIsoBox(0, 0, -0.45, 13.6, 8.0, 0.45, '#1e293b', '#0f172a', '#162033');
+            drawIsoBox(0, 8.0, -0.45, 6.7, 1.9, 0.45, '#1a2234', '#0b1120', '#111827');
 
-            // 2. FLOOR TILES: Control Room (0..6.5) & Broadcast Room (6.5..13.5)
+            // 2. FLOOR TILES
             for (let gx = 0; gx < 13; gx++) {
-                for (let gy = 0; gy < 9; gy++) {
-                    const isStudio = gx >= 7;
+                for (let gy = 0; gy < 8; gy++) {
+                    const isStudio = gx < 6;
                     const checker = (gx + gy) % 2 === 0;
                     let col;
                     if (gx === 6) {
-                        col = '#222b3d'; // threshold strip under dividing wall
+                        col = '#222b3d';
                     } else if (isStudio) {
                         col = checker ? theme.studioFloorA : theme.studioFloorB;
                     } else {
                         col = checker ? theme.ctrlFloorA : theme.ctrlFloorB;
                     }
-                    drawTile(gx, gy, col, 'rgba(0,0,0,0.14)');
+                    drawTile(gx, gy, col);
+                }
+            }
+            // Outer Viewing Corridor tiles (gy: 8..9, gx: 0..6)
+            for (let gx = 0; gx < 7; gx++) {
+                for (let gy = 8; gy < 10; gy++) {
+                    const checker = (gx + gy) % 2 === 0;
+                    drawTile(gx, gy, checker ? theme.corridorFloorA : theme.corridorFloorB, 'rgba(255,255,255,0.05)');
                 }
             }
 
-            // Studio acoustic rug under broadcast desk
+            // Studio acoustic rug under broadcast desks
             drawPoly([
-                iso(8.6, 1.8, 0.02),
-                iso(12.6, 1.8, 0.02),
-                iso(12.6, 6.2, 0.02),
-                iso(8.6, 6.2, 0.02)
-            ], 'rgba(15, 23, 42, 0.55)', 'rgba(16, 185, 129, 0.35)', 1.5);
+                iso(1.6, 1.1, 0.02),
+                iso(5.3, 1.1, 0.02),
+                iso(5.3, 5.9, 0.02),
+                iso(1.6, 5.9, 0.02)
+            ], 'rgba(15, 23, 42, 0.5)', 'rgba(16, 185, 129, 0.35)', 1.5);
 
-            // Welcome mat at Main Entrance
+            // Welcome mat at Main Entrance (Control Room back wall gx: 7.4..8.7, gy: 0)
             drawPoly([
-                iso(0.1, 1.9, 0.02),
-                iso(0.95, 1.9, 0.02),
-                iso(0.95, 3.0, 0.02),
-                iso(0.1, 3.0, 0.02)
+                iso(7.45, 0.08, 0.02),
+                iso(8.65, 0.08, 0.02),
+                iso(8.65, 0.85, 0.02),
+                iso(7.45, 0.85, 0.02)
             ], '#0f766e', '#2dd4bf', 1);
 
-            // 3. BACK WALLS (gy = 0 along x, gx = 0 along y)
-            const WALL_H = 3.1;
+            // 3. BACK WALLS
+            const WALL_H = 3.2;
 
-            // Back-Right Wall along gy = 0 (Control room part: 0..6.5, Studio part: 6.5..13.5)
-            drawIsoBox(0, -0.25, 0, 6.5, 0.25, WALL_H, theme.wallTop, theme.wallLeft, theme.wallRight);
-            drawIsoBox(6.5, -0.25, 0, 7.0, 0.25, WALL_H, '#364152', theme.studioWallLeft, theme.studioWallRight);
+            // Left outer wall of Broadcast Room (gx = 0, gy: 0..8)
+            drawIsoBox(-0.25, 0, 0, 0.25, 8.0, WALL_H, '#364152', theme.studioWallLeft, theme.studioWallRight);
 
-            // Back-Left Wall along gx = 0 (split for Main Entrance door at gy 1.8..3.1)
-            drawIsoBox(-0.25, 0, 0, 0.25, 1.8, WALL_H, theme.wallTop, theme.wallLeft, theme.wallRight);
-            drawIsoBox(-0.25, 3.1, 0, 0.25, 6.1, WALL_H, theme.wallTop, theme.wallLeft, theme.wallRight);
+            // Back wall of Broadcast Room (gy = 0, gx: 0..6.5)
+            drawIsoBox(0, -0.25, 0, 6.5, 0.25, WALL_H, '#364152', theme.studioWallLeft, theme.studioWallRight);
+
+            // Back wall of Control Room (gy = 0, split for MAIN ENTRANCE DOOR at gx: 7.4..8.7!)
+            drawIsoBox(6.5, -0.25, 0, 0.9, 0.25, WALL_H, theme.wallTop, theme.wallLeft, theme.wallRight);
+            drawIsoBox(8.7, -0.25, 0, 4.9, 0.25, WALL_H, theme.wallTop, theme.wallLeft, theme.wallRight);
             // Header above main door
-            drawIsoBox(-0.25, 1.8, 2.3, 0.25, 1.3, WALL_H - 2.3, theme.wallTop, theme.wallLeft, theme.wallRight);
+            drawIsoBox(7.4, -0.25, 2.3, 1.3, 0.25, WALL_H - 2.3, theme.wallTop, theme.wallLeft, theme.wallRight);
 
-            // Main Door frame & animated door leaf
-            const mainDoorSwing = state.mainDoorOpen * 0.7;
+            // Main Entrance Door Leaf (swings open into Control Room)
+            const mainSwing = state.mainDoorOpen * 0.85;
             drawPoly([
-                iso(0.02, 1.85, 0),
-                iso(0.02 + mainDoorSwing, 3.05 - mainDoorSwing * 0.35, 0),
-                iso(0.02 + mainDoorSwing, 3.05 - mainDoorSwing * 0.35, 2.25),
-                iso(0.02, 1.85, 2.25)
-            ], '#475569', '#94a3b8', 1);
+                iso(7.45, 0.02, 0),
+                iso(8.65 - mainSwing * 0.35, 0.02 + mainSwing, 0),
+                iso(8.65 - mainSwing * 0.35, 0.02 + mainSwing, 2.25),
+                iso(7.45, 0.02, 2.25)
+            ], '#475569', '#94a3b8', 1.2);
 
-            // Window on Back Wall of Control Room (shows Pagi / Sore / Malam sky!)
-            drawWallWindow(1.3, 0.01, 1.0, 2.6, 1.4, theme);
-
-            // JB RADIO Wall Sign on Back Wall
-            drawWallSign(4.3, 0.02, 1.5, 1.8, 0.75, 'JB RADIO', '#10b981');
-
-            // Acoustic Foam Panels on Broadcast Room Back Wall
+            // Acoustic panels on Left Wall of Studio
             for (let i = 0; i < 4; i++) {
-                const px = 7.4 + i * 1.45;
+                const py = 0.8 + i * 1.65;
                 drawPoly([
-                    iso(px, 0.03, 0.8),
-                    iso(px + 1.05, 0.03, 0.8),
-                    iso(px + 1.05, 0.03, 2.3),
-                    iso(px, 0.03, 2.3)
+                    iso(0.03, py, 0.85),
+                    iso(0.03, py + 1.15, 0.85),
+                    iso(0.03, py + 1.15, 2.4),
+                    iso(0.03, py, 2.4)
                 ], i % 2 === 0 ? '#1e293b' : '#263248', 'rgba(16,185,129,0.22)', 1);
             }
 
-            // Room floor labels (subtle pixel markings)
-            drawFloorLabel(2.3, 1.2, 'RUANG KONTROL', 'rgba(148,163,184,0.45)');
-            drawFloorLabel(10.2, 1.1, 'RUANG SIARAN', 'rgba(52,211,153,0.55)');
+            // PROMINENT "JB RADIO" + "HALO SOBAT BELAJAR!" BACKDROP SIGN ON STUDIO BACK WALL!
+            drawStudioBackdropSign(1.0, 0.03, 1.15, 4.5, 1.55);
 
-            // 4. COLLECT ALL DEPTH-SORTABLE OBJECTS (Furniture, Dividing Wall, Characters)
+            // Window on Control Room Back Wall (shows Pagi/Sore/Malam sky!)
+            drawWallWindow(10.8, 0.01, 1.15, 2.3, 1.35, theme);
+
+            // Control Room "JB RADIO" Sign above Server Rack
+            drawWallSign(8.95, 0.03, 2.15, 1.6, 0.65, 'JB RADIO', '#38bdf8');
+
+            // Subtle Floor Labels
+            drawFloorLabel(3.3, 7.2, 'RUANG SIARAN', 'rgba(52,211,153,0.6)');
+            drawFloorLabel(9.8, 7.2, 'RUANG KARYAWAN', 'rgba(148,163,184,0.55)');
+            drawFloorLabel(3.3, 9.6, 'AREA LIHAT LUAR', 'rgba(148,163,184,0.38)');
+
+            // 4. DEPTH-SORTED SCENE OBJECTS (Furniture, Partitions, Characters)
             const renderables = [];
 
-            // Server / Audio Rack in Control Room (back corner)
+            // --- RIGHT CONTROL ROOM FURNITURE ---
+            // Server Rack & File Cabinet near back wall
+            renderables.push({ depth: 9.8 + 0.5, draw: () => drawServerRack(9.4, 0.3) });
+            // Coffee Table & Dispenser (right-back corner)
+            renderables.push({ depth: 12.6 + 0.8, draw: () => drawCoffeeStation(12.2, 0.45) });
+            // Plants
+            renderables.push({ depth: 0.55 + 0.55, draw: () => drawPlant(0.35, 0.35) });
+            renderables.push({ depth: 6.9 + 7.2, draw: () => drawPlant(6.85, 7.0) });
+            renderables.push({ depth: 12.8 + 7.2, draw: () => drawPlant(12.7, 7.0) });
+
+            // 3 EMPLOYEE DESKS IN A ROW (facing forward toward screen/+y!)
+            // Employees sit at gy: 3.7 (behind desks), desks sit in front of them at gy: 4.15..4.95
+            renderables.push({ depth: 7.9 + 3.5,  draw: () => drawOfficeChair(7.65, 3.45) });
+            renderables.push({ depth: 9.75 + 3.5, draw: () => drawOfficeChair(9.5,  3.45) });
+            renderables.push({ depth: 11.6 + 3.5, draw: () => drawOfficeChair(11.35, 3.45) });
+
+            renderables.push({ depth: 7.9 + 4.55,  draw: () => drawForwardEmployeeDesk(7.25, 4.15) });
+            renderables.push({ depth: 9.75 + 4.55, draw: () => drawForwardEmployeeDesk(9.1,  4.15) });
+            renderables.push({ depth: 11.6 + 4.55, draw: () => drawForwardEmployeeDesk(10.95, 4.15) });
+
+            // SMALL RIGHT MONITORING GLASS PARTITION (sebelah kanan ruang karyawan: gx = 13.35, gy: 2.6..6.4)
             renderables.push({
-                depth: 5.2 + 0.7,
-                draw: () => drawServerRack(5.1, 0.35)
+                depth: 13.35 + 4.5,
+                draw: () => drawRightMonitoringGlass(13.35, 2.6, 6.4, 2.35)
             });
 
-            // Plants for cozy vibe
-            renderables.push({ depth: 0.6 + 0.6, draw: () => drawPlant(0.45, 0.45) });
-            renderables.push({ depth: 12.6 + 0.6, draw: () => drawPlant(12.5, 0.5) });
-            renderables.push({ depth: 7.3 + 8.3, draw: () => drawPlant(7.3, 8.2) });
-
-            // 3 EMPLOYEE DESKS IN CONTROL ROOM
-            renderables.push({ depth: 1.5 + 5.7, draw: () => drawEmployeeDesk(1.0, 5.5, 'MEJA 1') });
-            renderables.push({ depth: 3.1 + 6.9, draw: () => drawEmployeeDesk(2.6, 6.7, 'MEJA 2') });
-            renderables.push({ depth: 4.6 + 8.1, draw: () => drawEmployeeDesk(4.1, 7.9, 'MEJA 3') });
-
-            // DIVIDING GLASS WALL + INNER DOOR BETWEEN CONTROL ROOM & BROADCAST ROOM (gx = 6.45)
-            // Upper glass section (gy: 0..4.9)
+            // --- DIVIDING WALL BETWEEN STUDIO (LEFT) & CONTROL ROOM (RIGHT) at gx = 6.45 ---
+            // Back pillar (gy: 0..1.0)
             renderables.push({
-                depth: 6.45 + 2.4,
-                draw: () => drawDividingGlassWall(6.45, 0, 4.9, WALL_H)
+                depth: 6.45 + 0.5,
+                draw: () => drawIsoBox(6.45, 0, 0, 0.24, 1.0, WALL_H, '#475569', '#334155', '#243044')
             });
-            // Inner Doorway (gy: 4.9..6.6) + ON AIR Sign above it!
+            // Inner Door into Radio Studio (gy: 1.0..2.5, right beside main entrance!) + Glowing ON AIR Sign
             renderables.push({
-                depth: 6.45 + 5.8,
-                draw: () => drawInnerStudioDoor(6.45, 4.9, 6.6, WALL_H)
+                depth: 6.45 + 1.75,
+                draw: () => drawInnerStudioDoor(6.45, 1.0, 2.5, WALL_H)
             });
-            // Lower wall section (gy: 6.6..9.1)
+            // Acoustic Control Glass (gy: 2.5..6.4)
             renderables.push({
-                depth: 6.45 + 7.9,
-                draw: () => drawIsoBox(6.45, 6.6, 0, 0.24, 2.5, WALL_H * 0.75, '#475569', '#334155', '#243044')
+                depth: 6.45 + 4.45,
+                draw: () => drawDividingGlassWall(6.45, 2.5, 6.4, WALL_H)
+            });
+            // Lower divider pillar (gy: 6.4..7.9)
+            renderables.push({
+                depth: 6.45 + 7.15,
+                draw: () => drawIsoBox(6.45, 6.4, 0, 0.24, 1.5, WALL_H * 0.72, '#475569', '#334155', '#243044')
             });
 
-            // BROADCAST TABLE INSIDE STUDIO (with Mixer on Left, 2 Monitors, 3 Mics)
-            // Table sits at gx: 10.2..11.6, gy: 1.9..5.8
+            // --- LEFT RADIO STUDIO FURNITURE ---
+            // 1. Main Announcer Chair (at back, facing forward toward screen!)
+            renderables.push({ depth: 3.3 + 1.35, draw: () => drawHostChairFacingFront(3.05, 1.25) });
+
+            // 2. Main Announcer Desk (in front of host: Mixer on Host's Left + 2 Monitors + Mic 1!)
+            renderables.push({ depth: 3.3 + 2.55, draw: () => drawMainHostDesk(1.9, 2.1, 2.9, 1.05) });
+
+            // 3. TWO GUEST / CO-HOST DESKS SIDE-BY-SIDE IN FRONT OF MAIN ANNOUNCER (gy: 3.8..4.6)
+            renderables.push({ depth: 2.55 + 4.2, draw: () => drawGuestMicDesk(1.9, 3.85, 1.3, 0.82, 1) });
+            renderables.push({ depth: 4.15 + 4.2, draw: () => drawGuestMicDesk(3.5, 3.85, 1.3, 0.82, 2) });
+
+            // 4. Two Guest Chairs facing the Main Announcer (backs to screen!)
+            renderables.push({ depth: 2.55 + 5.45, draw: () => drawGuestChairFacingBack(2.3, 5.1) });
+            renderables.push({ depth: 4.15 + 5.45, draw: () => drawGuestChairFacingBack(3.9, 5.1) });
+
+            // 5. Waiting Chairs inside Radio Studio (left side)
+            renderables.push({ depth: 0.7 + 4.9, draw: () => drawWaitingChairSide(0.45, 4.55) });
+            renderables.push({ depth: 0.7 + 6.2, draw: () => drawWaitingChairSide(0.45, 5.85) });
+
+            // 6. FRONT VIEWING GLASS PARTITION (in front of Main Announcer so people outside can see in!)
             renderables.push({
-                depth: 10.9 + 3.85,
-                draw: () => drawBroadcastDesk(10.25, 1.9, 1.35, 3.9)
+                depth: 3.2 + 7.95,
+                draw: () => drawFrontViewingGlass(0.1, 7.82, 6.45, 2.05)
             });
 
-            // 3 STUDIO CHAIRS (left side of broadcast desk, facing right toward mics/monitors/mixer)
-            renderables.push({ depth: 9.4 + 2.55, draw: () => drawStudioChair(9.2, 2.35) });
-            renderables.push({ depth: 9.4 + 3.85, draw: () => drawStudioChair(9.2, 3.65) });
-            renderables.push({ depth: 9.4 + 5.15, draw: () => drawStudioChair(9.2, 4.95) });
-
-            // WAITING CHAIRS / BENCH INSIDE BROADCAST ROOM
-            renderables.push({ depth: 8.4 + 8.15, draw: () => drawWaitingChair(8.1, 7.9) });
-            renderables.push({ depth: 9.8 + 8.15, draw: () => drawWaitingChair(9.5, 7.9) });
-
-            // CHARACTERS
+            // --- CHARACTERS ---
             characters.forEach(c => {
                 renderables.push({
-                    depth: c.x + c.y + 0.15,
+                    depth: c.x + c.y + 0.18,
                     draw: () => drawPixelCharacter(c)
                 });
             });
 
-            // Sort back-to-front by isometric depth (x + y)
             renderables.sort((a, b) => a.depth - b.depth);
             renderables.forEach(r => r.draw());
 
-            // 5. FLOATING SOUND WAVES & PARTICLES (always on top of furniture)
+            // Floating Sound Particles
             drawSoundParticles();
 
-            // 6. AMBIENT TIME-OF-DAY TINT OVERLAY
+            // Ambient Time-of-Day Tint
             ctx.fillStyle = theme.ambientTint;
             ctx.fillRect(0, 0, W, H);
         }
 
-        // --- Wall Window (Dynamic Sky Pagi / Sore / Malam) ---
+        // --- Prominent JB RADIO + "HALO SOBAT BELAJAR!" Studio Wall Sign ---
+        function drawStudioBackdropSign(x, y, z, w, h) {
+            const pts = [
+                iso(x, y, z + h),
+                iso(x + w, y, z + h),
+                iso(x + w, y, z),
+                iso(x, y, z)
+            ];
+            ctx.save();
+            if (state.isOnAir) {
+                ctx.shadowColor = 'rgba(16, 185, 129, 0.55)';
+                ctx.shadowBlur = 14;
+            }
+            drawPoly(pts, '#091122', '#10b981', 2.2);
+            ctx.restore();
+
+            // Main Title: JB RADIO
+            const topCenter = iso(x + w / 2, y, z + h * 0.65);
+            ctx.save();
+            ctx.translate(topCenter.x, topCenter.y);
+            ctx.transform(1, 0.5, 0, 1, 0, 0);
+            ctx.font = `bold ${Math.max(11, Math.floor(TILE_W * 0.28))}px Silkscreen, monospace`;
+            ctx.fillStyle = '#34d399';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('JB RADIO', 0, 0);
+            ctx.restore();
+
+            // Tagline: HALO SOBAT BELAJAR!
+            const subCenter = iso(x + w / 2, y, z + h * 0.27);
+            ctx.save();
+            ctx.translate(subCenter.x, subCenter.y);
+            ctx.transform(1, 0.5, 0, 1, 0, 0);
+            ctx.font = `700 ${Math.max(7, Math.floor(TILE_W * 0.14))}px Inter, sans-serif`;
+            ctx.fillStyle = '#fde047';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('HALO SOBAT BELAJAR!', 0, 0);
+            ctx.restore();
+        }
+
+        function drawWallSign(x, y, z, w, h, text, accent) {
+            const pts = [
+                iso(x, y, z + h),
+                iso(x + w, y, z + h),
+                iso(x + w, y, z),
+                iso(x, y, z)
+            ];
+            drawPoly(pts, '#0f172a', accent, 1.5);
+            const center = iso(x + w / 2, y, z + h / 2);
+            ctx.save();
+            ctx.translate(center.x, center.y);
+            ctx.transform(1, 0.5, 0, 1, 0, 0);
+            ctx.font = `bold ${Math.max(7, Math.floor(TILE_W * 0.15))}px Silkscreen, monospace`;
+            ctx.fillStyle = accent;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 0, 0);
+            ctx.restore();
+        }
+
         function drawWallWindow(x, y, z, w, h, theme) {
             const tl = iso(x, y, z + h);
             const tr = iso(x + w, y, z + h);
             const br = iso(x + w, y, z);
             const bl = iso(x, y, z);
 
-            // Frame
-            drawPoly([tl, tr, br, bl], '#0f172a', '#64748b', 2.5);
+            drawPoly([tl, tr, br, bl], '#0f172a', '#64748b', 2.2);
 
-            // Sky gradient inside window
             const grad = ctx.createLinearGradient(tl.x, tl.y, bl.x, br.y);
             grad.addColorStop(0, theme.skyTop);
             grad.addColorStop(1, theme.skyBot);
@@ -880,115 +1065,103 @@
                 iso(x + 0.1, y, z + 0.1)
             ], grad);
 
-            // Stars at night or sun/clouds in day
             const tod = getTimeOfDay();
             if (tod === 'night') {
                 ctx.fillStyle = '#fde68a';
-                [[0.5, 1.0], [1.2, 0.7], [1.9, 1.1], [2.2, 0.6]].forEach(([ox, oz]) => {
+                [[0.4, 0.9], [1.1, 0.65], [1.7, 1.0], [1.9, 0.55]].forEach(([ox, oz]) => {
                     const p = iso(x + ox, y, z + oz);
                     ctx.fillRect(Math.round(p.x), Math.round(p.y), 2.5, 2.5);
                 });
             } else {
-                const sun = iso(x + (tod === 'sunset' ? 2.0 : 0.7), y, z + (tod === 'sunset' ? 0.5 : 1.0));
+                const sun = iso(x + (tod === 'sunset' ? 1.7 : 0.6), y, z + (tod === 'sunset' ? 0.45 : 0.9));
                 ctx.fillStyle = tod === 'sunset' ? '#fef08a' : '#ffffff';
                 ctx.beginPath();
-                ctx.arc(sun.x, sun.y, 5, 0, Math.PI * 2);
+                ctx.arc(sun.x, sun.y, 4.5, 0, Math.PI * 2);
                 ctx.fill();
             }
 
-            // Window mullion bar
             const midT = iso(x + w / 2, y, z + h);
             const midB = iso(x + w / 2, y, z);
             ctx.strokeStyle = '#475569';
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 1.8;
             ctx.beginPath();
             ctx.moveTo(midT.x, midT.y);
             ctx.lineTo(midB.x, midB.y);
             ctx.stroke();
         }
 
-        // --- Wall Sign ---
-        function drawWallSign(x, y, z, w, h, text, accent) {
-            const pts = [
-                iso(x, y, z + h),
-                iso(x + w, y, z + h),
-                iso(x + w, y, z),
-                iso(x, y, z)
-            ];
-            drawPoly(pts, '#0f172a', accent, 1.8);
-            const center = iso(x + w / 2, y, z + h / 2);
-            ctx.save();
-            ctx.translate(center.x, center.y);
-            ctx.transform(1, 0.5, 0, 1, 0, 0);
-            ctx.font = `bold ${Math.max(8, Math.floor(TILE_W * 0.18))}px Silkscreen, monospace`;
-            ctx.fillStyle = accent;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(text, 0, 0);
-            ctx.restore();
-        }
-
         function drawFloorLabel(gx, gy, text, color) {
             const p = iso(gx, gy, 0.02);
             ctx.save();
-            ctx.font = `700 ${Math.max(8, Math.floor(TILE_W * 0.16))}px Silkscreen, monospace`;
+            ctx.font = `700 ${Math.max(8, Math.floor(TILE_W * 0.15))}px Silkscreen, monospace`;
             ctx.fillStyle = color;
             ctx.textAlign = 'center';
             ctx.fillText(text, p.x, p.y);
             ctx.restore();
         }
 
-        // --- Dividing Glass Wall between Control Room and Studio ---
         function drawDividingGlassWall(x, yStart, yEnd, wallH) {
-            // Solid lower half-wall
-            drawIsoBox(x, yStart, 0, 0.24, yEnd - yStart, 1.0, '#475569', '#334155', '#243044');
-            // Solid top header beam
-            drawIsoBox(x, yStart, wallH - 0.45, 0.24, yEnd - yStart, 0.45, '#475569', '#334155', '#243044');
-            // Translucent Acoustic Glass Pane
+            drawIsoBox(x, yStart, 0, 0.24, yEnd - yStart, 0.95, '#475569', '#334155', '#243044');
+            drawIsoBox(x, yStart, wallH - 0.42, 0.24, yEnd - yStart, 0.42, '#475569', '#334155', '#243044');
             drawPoly([
-                iso(x + 0.12, yStart + 0.15, 1.0),
-                iso(x + 0.12, yEnd - 0.15, 1.0),
-                iso(x + 0.12, yEnd - 0.15, wallH - 0.45),
-                iso(x + 0.12, yStart + 0.15, wallH - 0.45)
+                iso(x + 0.12, yStart + 0.12, 0.95),
+                iso(x + 0.12, yEnd - 0.12, 0.95),
+                iso(x + 0.12, yEnd - 0.12, wallH - 0.42),
+                iso(x + 0.12, yStart + 0.12, wallH - 0.42)
             ], 'rgba(56, 189, 248, 0.14)', 'rgba(125, 211, 252, 0.45)', 1.5);
+        }
 
-            // Specular diagonal glass reflections
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
-            ctx.lineWidth = 2;
-            [1.1, 2.8].forEach(offset => {
-                const a = iso(x + 0.12, yStart + offset, 1.2);
-                const b = iso(x + 0.12, yStart + offset + 0.7, wallH - 0.65);
-                ctx.beginPath();
-                ctx.moveTo(a.x, a.y);
-                ctx.lineTo(b.x, b.y);
-                ctx.stroke();
+        function drawRightMonitoringGlass(x, yStart, yEnd, h) {
+            // Low base + sleek glass monitoring partition on right side of Control Room
+            drawIsoBox(x, yStart, 0, 0.2, yEnd - yStart, 0.72, '#475569', '#334155', '#243044');
+            drawPoly([
+                iso(x + 0.1, yStart + 0.1, 0.72),
+                iso(x + 0.1, yEnd - 0.1, 0.72),
+                iso(x + 0.1, yEnd - 0.1, h),
+                iso(x + 0.1, yStart + 0.1, h)
+            ], 'rgba(56, 189, 248, 0.15)', 'rgba(125, 211, 252, 0.5)', 1.5);
+        }
+
+        function drawFrontViewingGlass(xStart, y, xEnd, h) {
+            // Cutaway viewing glass in front of Main Announcer so people outside can see inside!
+            drawIsoBox(xStart, y, 0, xEnd - xStart, 0.18, 0.65, '#475569', '#334155', '#1e293b');
+            drawPoly([
+                iso(xStart + 0.15, y + 0.09, 0.65),
+                iso(xEnd - 0.15, y + 0.09, 0.65),
+                iso(xEnd - 0.15, y + 0.09, h),
+                iso(xStart + 0.15, y + 0.09, h)
+            ], 'rgba(56, 189, 248, 0.11)', 'rgba(125, 211, 252, 0.48)', 1.6);
+
+            // Subtle specular reflection lines on viewing glass
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+            ctx.lineWidth = 1.8;
+            [1.4, 3.6, 5.2].forEach(ox => {
+                const a = iso(xStart + ox, y + 0.09, 0.8);
+                const b = iso(xStart + ox + 0.55, y + 0.09, h - 0.15);
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
             });
         }
 
-        // --- Inner Studio Door + Glowing ON AIR Sign ---
         function drawInnerStudioDoor(x, yStart, yEnd, wallH) {
-            // Header above inner door
             drawIsoBox(x, yStart, 2.25, 0.24, yEnd - yStart, wallH - 2.25, '#475569', '#334155', '#243044');
 
-            // Animated inner door leaf (swings open into studio when character passes)
-            const swing = state.doorOpenAmount * 0.9;
+            // Animated inner door leaf swinging into Studio
+            const swing = state.innerDoorOpen * 0.85;
             drawPoly([
-                iso(x + 0.12, yStart + 0.1, 0),
-                iso(x + 0.12 + swing, yEnd - 0.1 - swing * 0.45, 0),
-                iso(x + 0.12 + swing, yEnd - 0.1 - swing * 0.45, 2.22),
-                iso(x + 0.12, yStart + 0.1, 2.22)
+                iso(x + 0.12, yStart + 0.08, 0),
+                iso(x + 0.12 - swing, yEnd - 0.08 - swing * 0.35, 0),
+                iso(x + 0.12 - swing, yEnd - 0.08 - swing * 0.35, 2.22),
+                iso(x + 0.12, yStart + 0.08, 2.22)
             ], '#334155', '#94a3b8', 1.2);
 
-            // ON AIR Neon Sign Box above the inner door!
+            // Glowing ON AIR Sign above the inner door
             const onAirGlow = state.isOnAir;
-            const signColor = onAirGlow ? '#ef4444' : '#475569';
             const signBg = onAirGlow ? '#7f1d1d' : '#1e293b';
-
             const sPts = [
-                iso(x - 0.02, yStart + 0.25, 2.38),
-                iso(x - 0.02, yEnd - 0.25, 2.38),
-                iso(x - 0.02, yEnd - 0.25, 2.95),
-                iso(x - 0.02, yStart + 0.25, 2.95)
+                iso(x + 0.26, yStart + 0.18, 2.38),
+                iso(x + 0.26, yEnd - 0.18, 2.38),
+                iso(x + 0.26, yEnd - 0.18, 2.98),
+                iso(x + 0.26, yStart + 0.18, 2.98)
             ];
 
             if (onAirGlow) {
@@ -1001,7 +1174,7 @@
                 drawPoly(sPts, signBg, '#64748b', 1);
             }
 
-            const center = iso(x - 0.03, (yStart + yEnd) / 2, 2.66);
+            const center = iso(x + 0.27, (yStart + yEnd) / 2, 2.68);
             ctx.save();
             ctx.translate(center.x, center.y);
             ctx.transform(1, -0.5, 0, 1, 0, 0);
@@ -1013,26 +1186,34 @@
             ctx.restore();
         }
 
-        // --- Server / Audio Rack in Control Room ---
         function drawServerRack(x, y) {
-            drawIsoBox(x, y, 0, 0.85, 0.65, 1.9, '#334155', '#1e293b', '#0f172a', '#475569');
-            // Blinking LEDs
+            drawIsoBox(x, y, 0, 0.9, 0.65, 1.9, '#334155', '#1e293b', '#0f172a', '#475569');
             for (let row = 0; row < 5; row++) {
                 const p = iso(x + 0.25, y + 0.66, 0.35 + row * 0.3);
                 const blink = Math.sin(state.time * (3 + row) + row) > 0;
                 ctx.fillStyle = row % 2 === 0 ? (blink ? '#10b981' : '#065f46') : (blink ? '#f59e0b' : '#78350f');
                 ctx.fillRect(p.x - 2, p.y - 2, 4, 3);
-                const p2 = iso(x + 0.52, y + 0.66, 0.35 + row * 0.3);
+                const p2 = iso(x + 0.55, y + 0.66, 0.35 + row * 0.3);
                 ctx.fillStyle = '#38bdf8';
                 ctx.fillRect(p2.x - 2, p2.y - 2, 4, 3);
             }
         }
 
-        // --- Cozy Pixel Plant ---
+        function drawCoffeeStation(x, y) {
+            // Cozy table + coffee machine / dispenser
+            drawIsoBox(x, y, 0, 0.95, 0.65, 0.72, '#78350f', '#451a03', '#290f02', '#92400e');
+            // Coffee maker
+            drawIsoBox(x + 0.18, y + 0.12, 0.72, 0.42, 0.38, 0.48, '#334155', '#1e293b', '#0f172a', '#64748b');
+            // Red warm LED on coffee maker
+            const led = iso(x + 0.4, y + 0.52, 1.05);
+            ctx.fillStyle = '#f97316';
+            ctx.fillRect(led.x - 1.5, led.y - 1.5, 3, 3);
+        }
+
         function drawPlant(x, y) {
             drawIsoBox(x, y, 0, 0.45, 0.45, 0.42, '#b45309', '#92400e', '#78350f');
             const top = iso(x + 0.22, y + 0.22, 0.48);
-            const r = TILE_W * 0.18;
+            const r = TILE_W * 0.17;
             ctx.fillStyle = '#15803d';
             ctx.beginPath(); ctx.arc(top.x - r * 0.4, top.y - r * 0.2, r * 0.75, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#16a34a';
@@ -1041,129 +1222,110 @@
             ctx.beginPath(); ctx.arc(top.x, top.y - r * 0.65, r * 0.8, 0, Math.PI * 2); ctx.fill();
         }
 
-        // --- Employee Desk in Control Room (3 desks total) ---
-        function drawEmployeeDesk(x, y, label) {
-            // Desk tabletop + legs
-            drawIsoBox(x, y, 0, 1.15, 0.7, 0.62, '#475569', '#334155', '#1e293b', 'rgba(148,163,184,0.25)');
-            // Computer Monitor on desk
-            drawIsoBox(x + 0.35, y + 0.2, 0.62, 0.45, 0.12, 0.42, '#1e293b', '#0f172a', '#020617', '#38bdf8');
-            // Glowing monitor screen
-            const scr = iso(x + 0.56, y + 0.2, 0.83);
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
-            ctx.fillRect(scr.x - 6, scr.y - 4, 12, 7);
+        function drawOfficeChair(x, y) {
+            drawIsoBox(x, y, 0, 0.5, 0.5, 0.36, '#334155', '#1e293b', '#0f172a');
+            // Backrest behind employee (so employee faces forward/+y toward screen!)
+            drawIsoBox(x, y, 0.36, 0.5, 0.12, 0.48, '#475569', '#334155', '#1e293b');
+        }
+
+        // Forward-facing employee desk (3 in a row inside Control Room)
+        function drawForwardEmployeeDesk(x, y) {
+            drawIsoBox(x, y, 0, 1.35, 0.72, 0.64, '#475569', '#334155', '#1e293b', 'rgba(148,163,184,0.25)');
+            // Monitor on desk facing employee
+            drawIsoBox(x + 0.42, y + 0.38, 0.64, 0.52, 0.12, 0.42, '#334155', '#0f172a', '#020617', '#38bdf8');
             // Keyboard
-            drawIsoBox(x + 0.3, y + 0.05, 0.62, 0.42, 0.16, 0.04, '#cbd5e1', '#94a3b8', '#64748b');
+            drawIsoBox(x + 0.42, y + 0.12, 0.64, 0.48, 0.18, 0.04, '#cbd5e1', '#94a3b8', '#64748b');
         }
 
-        // --- Studio Chair (for 3 Mic Seats) ---
-        function drawStudioChair(x, y) {
-            // Seat base
-            drawIsoBox(x + 0.1, y + 0.1, 0, 0.48, 0.48, 0.36, '#334155', '#1e293b', '#0f172a');
-            // Backrest (on left side so character faces right toward broadcast desk)
-            drawIsoBox(x + 0.05, y + 0.1, 0.36, 0.12, 0.48, 0.52, '#475569', '#334155', '#1e293b');
+        function drawHostChairFacingFront(x, y) {
+            drawIsoBox(x, y, 0, 0.52, 0.52, 0.38, '#1e293b', '#0f172a', '#020617');
+            drawIsoBox(x, y, 0.38, 0.52, 0.14, 0.56, '#10b981', '#059669', '#047857');
         }
 
-        // --- Waiting Chair inside Broadcast Room ---
-        function drawWaitingChair(x, y) {
-            drawIsoBox(x, y, 0, 0.9, 0.55, 0.38, '#0f766e', '#115e59', '#134e4a', 'rgba(45,212,191,0.3)');
-            drawIsoBox(x, y + 0.42, 0.38, 0.9, 0.14, 0.46, '#14b8a6', '#0f766e', '#115e59');
+        function drawGuestChairFacingBack(x, y) {
+            drawIsoBox(x, y, 0, 0.5, 0.5, 0.36, '#334155', '#1e293b', '#0f172a');
+            // Backrest on front (+y) side because guest faces back (-y) toward Main Announcer!
+            drawIsoBox(x, y + 0.38, 0.36, 0.5, 0.12, 0.5, '#475569', '#334155', '#1e293b');
         }
 
-        // --- MAIN BROADCAST DESK: Mixer on Left + 2 Monitors + 3 Microphones! ---
-        function drawBroadcastDesk(x, y, dx, dy) {
-            // 1. Main Studio Table Body (sleek dark studio console)
-            drawIsoBox(x, y, 0, dx, dy, 0.72, '#334155', '#1e293b', '#0f172a', 'rgba(16,185,129,0.28)');
-            // Emerald LED accent strip along desk edge
-            const e1 = iso(x, y, 0.68);
-            const e2 = iso(x, y + dy, 0.68);
+        function drawWaitingChairSide(x, y) {
+            drawIsoBox(x, y, 0, 0.55, 0.9, 0.38, '#0f766e', '#115e59', '#134e4a', 'rgba(45,212,191,0.3)');
+            drawIsoBox(x, y, 0.38, 0.14, 0.9, 0.46, '#14b8a6', '#0f766e', '#115e59');
+        }
+
+        // --- MAIN ANNOUNCER DESK (1 Host Desk: Audio Mixer on Left + 2 Monitors + Mic 1!) ---
+        function drawMainHostDesk(x, y, dx, dy) {
+            drawIsoBox(x, y, 0, dx, dy, 0.72, '#334155', '#1e293b', '#0f172a', 'rgba(16,185,129,0.35)');
+            // Glowing front LED strip
+            const e1 = iso(x, y + dy, 0.68);
+            const e2 = iso(x + dx, y + dy, 0.68);
             ctx.strokeStyle = state.isOnAir ? '#10b981' : '#475569';
             ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(e1.x, e1.y); ctx.lineTo(e2.x, e2.y); ctx.stroke();
 
-            // 2. AUDIO MIXER (Sebelah Kiri Meja Penyiar — at the top/left side of the host's desk, gy ~2.0..2.9)
+            // 1. AUDIO MIXER (sebelah kiri meja penyiar — x + 0.15)
             const mx = x + 0.14;
-            const my = y + 0.12;
-            drawIsoBox(mx, my, 0.72, 0.85, 0.82, 0.14, '#1e293b', '#0f172a', '#020617', '#64748b');
-            // Mixer fader channels & animated VU meter LEDs!
+            const my = y + 0.14;
+            drawIsoBox(mx, my, 0.72, 0.85, 0.75, 0.14, '#1e293b', '#0f172a', '#020617', '#64748b');
             for (let ch = 0; ch < 4; ch++) {
-                const fy = my + 0.12 + ch * 0.17;
-                const fStart = iso(mx + 0.14, fy, 0.87);
-                const fEnd = iso(mx + 0.55, fy, 0.87);
+                const fx = mx + 0.14 + ch * 0.18;
+                const fStart = iso(fx, my + 0.14, 0.87);
+                const fEnd = iso(fx, my + 0.55, 0.87);
                 ctx.strokeStyle = '#475569';
                 ctx.lineWidth = 1.5;
                 ctx.beginPath(); ctx.moveTo(fStart.x, fStart.y); ctx.lineTo(fEnd.x, fEnd.y); ctx.stroke();
 
-                // Fader knob
-                const knobPos = state.isOnAir ? 0.25 + 0.2 * Math.sin(state.time * 2 + ch) : 0.18;
-                const kp = iso(mx + 0.14 + knobPos, fy, 0.89);
+                const knobPos = state.isOnAir ? 0.22 + 0.2 * Math.sin(state.time * 2.2 + ch) : 0.16;
+                const kp = iso(fx, my + 0.14 + knobPos, 0.89);
                 ctx.fillStyle = ch === 0 ? '#ef4444' : '#f8fafc';
                 ctx.fillRect(kp.x - 2, kp.y - 2, 4, 3);
 
-                // VU Meter LED dot
-                const led = iso(mx + 0.68, fy, 0.88);
-                const lit = state.isOnAir && (Math.sin(state.time * 8 + ch * 1.7) > -0.2);
+                const led = iso(fx, my + 0.64, 0.88);
+                const lit = state.isOnAir && (Math.sin(state.time * 8 + ch * 1.5) > -0.2);
                 ctx.fillStyle = lit ? (ch === 3 ? '#f59e0b' : '#10b981') : '#1e293b';
                 ctx.fillRect(led.x - 1.5, led.y - 1.5, 3, 3);
             }
 
-            // 3. DUAL MONITORS (2 Monitor di Meja Penyiar — right next to the mixer!)
-            const monitorOffsets = [
-                { ox: 0.58, oy: 1.05 }, // Monitor 1
-                { ox: 0.58, oy: 1.78 }  // Monitor 2
-            ];
-            monitorOffsets.forEach((m, idx) => {
-                // Stand
-                drawIsoBox(x + m.ox + 0.15, y + m.oy + 0.2, 0.72, 0.14, 0.14, 0.14, '#475569', '#334155', '#1e293b');
-                // Screen bezel
-                drawIsoBox(x + m.ox, y + m.oy, 0.86, 0.14, 0.62, 0.46, '#334155', '#0f172a', '#020617', '#475569');
-                // Glowing screen face (facing the announcer on the left side of the monitor)
-                const screenCol = idx === 0
-                    ? (state.isOnAir ? 'rgba(16, 185, 129, 0.8)' : 'rgba(56, 189, 248, 0.45)')
-                    : (state.isOnAir ? 'rgba(56, 189, 248, 0.75)' : 'rgba(148, 163, 184, 0.35)');
-                drawPoly([
-                    iso(x + m.ox - 0.01, y + m.oy + 0.06, 0.92),
-                    iso(x + m.ox - 0.01, y + m.oy + 0.56, 0.92),
-                    iso(x + m.ox - 0.01, y + m.oy + 0.56, 1.26),
-                    iso(x + m.ox - 0.01, y + m.oy + 0.06, 1.26)
-                ], screenCol);
-
-                // Animated waveform bar on Monitor 1 when ON AIR
-                if (idx === 0 && state.isOnAir) {
-                    for (let b = 0; b < 4; b++) {
-                        const bh = 0.06 + Math.abs(Math.sin(state.time * 7 + b * 1.3)) * 0.18;
-                        const bp = iso(x + m.ox - 0.02, y + m.oy + 0.14 + b * 0.1, 0.96 + bh);
-                        ctx.fillStyle = '#ecfdf5';
-                        ctx.fillRect(bp.x - 1, bp.y - 1, 2.5, 3);
-                    }
-                }
+            // 2. DUAL MONITORS (2 Monitor di meja penyiar)
+            [x + 1.2, x + 1.95].forEach((monX, idx) => {
+                drawIsoBox(monX + 0.22, y + 0.45, 0.72, 0.14, 0.14, 0.14, '#475569', '#334155', '#1e293b');
+                drawIsoBox(monX, y + 0.45, 0.86, 0.62, 0.14, 0.46, '#334155', '#0f172a', '#020617', idx === 0 ? '#10b981' : '#38bdf8');
             });
 
-            // 4. 3 BROADCAST MICROPHONES (aligned with the 3 studio chairs!)
-            const micYs = [y + 0.65, y + 1.95, y + 3.25];
-            micYs.forEach((myPos, idx) => {
-                const base = iso(x + 0.25, myPos, 0.74);
-                const elbow = iso(x + 0.12, myPos, 1.18);
-                const head = iso(x - 0.12, myPos, 1.06);
+            // 3. MAIN ANNOUNCER MICROPHONE (Mic 1)
+            const base = iso(x + 1.45, y + 0.25, 0.74);
+            const elbow = iso(x + 1.45, y + 0.1, 1.18);
+            const head = iso(x + 1.45, y - 0.12, 1.06);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(elbow.x, elbow.y); ctx.lineTo(head.x, head.y); ctx.stroke();
 
-                // Boom arm
-                ctx.strokeStyle = '#94a3b8';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(base.x, base.y);
-                ctx.lineTo(elbow.x, elbow.y);
-                ctx.lineTo(head.x, head.y);
-                ctx.stroke();
+            const micActive = state.isOnAir && hasSeatedHostAt(0);
+            ctx.fillStyle = micActive ? '#10b981' : '#334155';
+            ctx.beginPath(); ctx.arc(head.x, head.y, 4.2, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = micActive ? '#6ee7b7' : '#64748b';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+        }
 
-                // Mic capsule
-                const micActive = state.isOnAir && hasSeatedHostAt(idx);
-                ctx.fillStyle = micActive ? '#10b981' : '#334155';
-                ctx.beginPath();
-                ctx.arc(head.x, head.y, 4.2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = micActive ? '#6ee7b7' : '#64748b';
-                ctx.lineWidth = 1.2;
-                ctx.stroke();
-            });
+        // --- GUEST / CO-HOST DESK (2 Desks side-by-side in front of Main Announcer) ---
+        function drawGuestMicDesk(x, y, dx, dy, micIndex) {
+            drawIsoBox(x, y, 0, dx, dy, 0.68, '#3b475a', '#263143', '#161e2e', 'rgba(148,163,184,0.28)');
+            // Microphone facing the guest (who sits behind desk facing the Main Announcer)
+            const base = iso(x + dx * 0.5, y + dy * 0.35, 0.7);
+            const elbow = iso(x + dx * 0.5, y + dy * 0.65, 1.12);
+            const head = iso(x + dx * 0.5, y + dy + 0.08, 1.02);
+
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(elbow.x, elbow.y); ctx.lineTo(head.x, head.y); ctx.stroke();
+
+            const active = state.isOnAir && hasSeatedHostAt(micIndex);
+            ctx.fillStyle = active ? '#10b981' : '#334155';
+            ctx.beginPath(); ctx.arc(head.x, head.y, 3.8, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = active ? '#6ee7b7' : '#64748b';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
         }
 
         function hasSeatedHostAt(micIndex) {
@@ -1172,7 +1334,7 @@
         }
 
         // =========================================================================
-        // 6. PIXEL-ART CHARACTER RENDERER
+        // 7. PIXEL-ART CHARACTER RENDERER
         // =========================================================================
         function drawPixelCharacter(c) {
             const isWalking = c.state === 'walking';
@@ -1188,6 +1350,7 @@
             const scale = TILE_W / 52;
             const px = Math.round(foot.x);
             const py = Math.round(foot.y - bob);
+            const s = (v) => Math.round(v * scale);
 
             // Ground shadow
             ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
@@ -1195,9 +1358,7 @@
             ctx.ellipse(foot.x, foot.y + 2, 9 * scale, 4.5 * scale, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            const s = (v) => Math.round(v * scale);
-
-            // Legs (animated walk swing)
+            // Legs
             const legSwing = isWalking ? Math.sin(c.walkPhase) * 3.5 : 0;
             ctx.fillStyle = c.style.pants;
             if (isSitting) {
@@ -1210,7 +1371,6 @@
             // Torso / Shirt
             ctx.fillStyle = c.style.shirt;
             ctx.fillRect(px - s(6), py - s(20), s(12), s(12));
-            // Shirt highlight
             ctx.fillStyle = 'rgba(255,255,255,0.16)';
             ctx.fillRect(px - s(6), py - s(20), s(4), s(12));
 
@@ -1220,16 +1380,28 @@
             ctx.fillRect(px - s(9), py - s(19) + s(armMove * 0.4), s(3), s(9));
             ctx.fillRect(px + s(6), py - s(19) - s(armMove * 0.4), s(3), s(9));
 
+            // Coffee mug in hand when employee grabs coffee!
+            if (c.holdingCoffee) {
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(px + s(7), py - s(14), s(4), s(4));
+                ctx.fillStyle = '#92400e';
+                ctx.fillRect(px + s(7.5), py - s(14), s(3), s(1.5));
+            }
+
             // Head
             ctx.fillStyle = c.style.skin;
             ctx.fillRect(px - s(5.5), py - s(31), s(11), s(11));
 
-            // Hair
+            // Hair (covers back of head if facing 'up'!)
             ctx.fillStyle = c.style.hair;
-            ctx.fillRect(px - s(6), py - s(33), s(12), s(4.5));
-            ctx.fillRect(px - s(6), py - s(31), s(2), s(5));
+            if (c.facing === 'up') {
+                ctx.fillRect(px - s(6), py - s(33), s(12), s(10));
+            } else {
+                ctx.fillRect(px - s(6), py - s(33), s(12), s(4.5));
+                ctx.fillRect(px - s(6), py - s(31), s(2), s(5));
+            }
 
-            // Headphones for On-Air Host or Staff!
+            // Headphones for On-Air Host or Staff
             if (c.role === 'host' || c.role === 'staff') {
                 ctx.strokeStyle = c.role === 'host' ? '#10b981' : '#38bdf8';
                 ctx.lineWidth = Math.max(1.5, s(2));
@@ -1241,18 +1413,19 @@
                 ctx.fillRect(px + s(5), py - s(28), s(2.5), s(5));
             }
 
-            // Eyes
-            ctx.fillStyle = '#0f172a';
-            const eyeShift = c.facing === 'left' ? -1.5 : (c.facing === 'right' ? 1.5 : 0);
-            ctx.fillRect(px - s(3) + s(eyeShift), py - s(26), s(2), s(2));
-            ctx.fillRect(px + s(1.5) + s(eyeShift), py - s(26), s(2), s(2));
+            // Eyes (only visible when NOT facing away/'up')
+            if (c.facing !== 'up') {
+                ctx.fillStyle = '#0f172a';
+                const eyeShift = c.facing === 'left' ? -1.5 : (c.facing === 'right' ? 1.5 : 0);
+                ctx.fillRect(px - s(3) + s(eyeShift), py - s(26), s(2), s(2));
+                ctx.fillRect(px + s(1.5) + s(eyeShift), py - s(26), s(2), s(2));
+            }
 
-            // Nametag pill above head
+            // Nametag pill
             const tagY = py - s(40);
             ctx.font = `700 ${Math.max(9, Math.floor(10 * scale))}px Inter, sans-serif`;
             const nameW = ctx.measureText(c.name).width;
-            const padX = 6;
-            const pillW = nameW + padX * 2;
+            const pillW = nameW + 12;
             const pillH = 16;
 
             const isHostRole = c.role === 'host';
@@ -1268,18 +1441,17 @@
             ctx.textBaseline = 'middle';
             ctx.fillText(c.name, px, tagY + 0.5);
 
-            // Speech Bubble if active
+            // Speech Bubble
             if (c.bubble) {
                 const bubY = tagY - 22;
                 ctx.font = `600 ${Math.max(10, Math.floor(10.5 * scale))}px Inter, sans-serif`;
                 const bw = ctx.measureText(c.bubble).width + 16;
                 const bh = 22;
 
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
                 roundRect(ctx, px - bw / 2, bubY - bh / 2, bw, bh, 8);
                 ctx.fill();
 
-                // Bubble pointer triangle
                 ctx.beginPath();
                 ctx.moveTo(px - 4, bubY + bh / 2);
                 ctx.lineTo(px + 4, bubY + bh / 2);
@@ -1294,27 +1466,15 @@
             }
         }
 
-        function roundRect(ctx, x, y, w, h, r) {
-            ctx.beginPath();
-            ctx.moveTo(x + r, y);
-            ctx.lineTo(x + w - r, y);
-            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-            ctx.lineTo(x + w, y + h - r);
-            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-            ctx.lineTo(x + r, y + h);
-            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-            ctx.lineTo(x, y + r);
-            ctx.quadraticCurveTo(x, y, x + r, y);
-            ctx.closePath();
-        }
-
-        // --- Floating Sound Notes / Waves from Active Mics ---
         function spawnSoundParticle() {
-            const activeMics = [];
-            [0, 1, 2].forEach(i => { if (hasSeatedHostAt(i)) activeMics.push(i); });
-            if (activeMics.length === 0) return;
-            const idx = activeMics[Math.floor(Math.random() * activeMics.length)];
-            const p = iso(10.1, 2.55 + idx * 1.3, 1.35);
+            const activeCoords = [];
+            if (hasSeatedHostAt(0)) activeCoords.push({ x: 3.35, y: 2.0 });
+            if (hasSeatedHostAt(1)) activeCoords.push({ x: 2.55, y: 4.65 });
+            if (hasSeatedHostAt(2)) activeCoords.push({ x: 4.15, y: 4.65 });
+            if (activeCoords.length === 0) return;
+
+            const c = activeCoords[Math.floor(Math.random() * activeCoords.length)];
+            const p = iso(c.x, c.y, 1.35);
             const symbols = ['♪', '♫', '〰', '🎙'];
             state.particles.push({
                 x: p.x + (Math.random() - 0.5) * 14,
@@ -1323,7 +1483,7 @@
                 vx: (Math.random() - 0.5) * 12,
                 alpha: 1,
                 symbol: symbols[Math.floor(Math.random() * symbols.length)],
-                color: Math.random() > 0.5 ? '#34d399' : '#38bdf8'
+                color: Math.random() > 0.5 ? '#34d399' : '#fde047'
             });
         }
 
@@ -1339,7 +1499,7 @@
         }
 
         // =========================================================================
-        // 7. STUDIO CHOREOGRAPHY (SYNC WITH SCHEDULE & REAL-TIME EVENTS)
+        // 8. CHOREOGRAPHY & DB SYNC
         // =========================================================================
         function showToast(icon, text) {
             const el = document.getElementById('event-toast');
@@ -1365,13 +1525,13 @@
             const activeNames = state.activeShow ? parseAnnouncers(state.activeShow.penyiar) : [];
             const nextNames = state.nextShow ? parseAnnouncers(state.nextShow.penyiar) : [];
 
-            // Remove old hosts whose names are no longer active
+            // Old hosts leave through inner door -> control room -> main entrance
             const currentHosts = characters.filter(c => c.role === 'host');
             currentHosts.forEach(h => {
                 if (!activeNames.includes(h.name) && !h.removeOnArrive) {
                     h.role = 'leaving';
                     h.removeOnArrive = true;
-                    h.say('👋 Selesai siaran!', 3.5);
+                    h.say('👋 Sampai jumpa Sobat Belajar!', 3.8);
                     h.walkTo('main_door_out', () => {
                         const i = characters.indexOf(h);
                         if (i !== -1) characters.splice(i, 1);
@@ -1386,7 +1546,7 @@
                 if (existing) {
                     existing.role = 'host';
                     if (existing.targetKey !== seatKey) {
-                        existing.say('🎙️ Mulai siaran!', 4);
+                        existing.say('🎙️ Halo Sobat Belajar!', 4.5);
                         existing.walkTo(seatKey);
                     }
                 } else {
@@ -1402,15 +1562,15 @@
                     });
                     characters.push(hostChar);
                     if (animateEntry) {
-                        hostChar.say('🎙️ OTW Ruang Siaran!', 4.5);
+                        hostChar.say('🎙️ Masuk ruang radio!', 4);
                         hostChar.walkTo(seatKey, () => {
-                            hostChar.say(`🔴 Live: ${state.activeShow ? state.activeShow.nama_acara : 'JB Radio'}`, 5);
+                            hostChar.say('🔴 Halo Sobat Belajar!', 5);
                         });
                     }
                 }
             });
 
-            // Handle standby announcer in waiting chair if next show starts within 15 minutes
+            // Standby announcer sits in waiting chair inside studio when next show <= 15 mins away
             if (state.nextShow && state.minutesToNext !== null && state.minutesToNext <= 15 && state.minutesToNext > 0) {
                 const nextName = nextNames[0];
                 if (nextName && !characters.some(c => c.name === nextName && (c.role === 'standby' || c.role === 'host'))) {
@@ -1423,44 +1583,48 @@
                     characters.push(standby);
                     standby.say('⏳ Siap shift berikutnya', 5);
                     standby.walkTo('wait_seat_1');
-                    showToast('🚶', `${nextName} masuk ke kursi tunggu persiapan siaran`);
+                    showToast('🚶', `${nextName} masuk ke kursi tunggu ruang siaran`);
                 }
             }
         }
 
-        function spawnVisitorWithFeedback(fb) {
-            const visitorName = fb && fb.nama ? fb.nama : 'Tamu Kunjungan';
+        // Visitor walks along outside corridor and looks through the front glass into the studio!
+        function spawnOuterGlassVisitor(fb, notifyToast = true) {
+            const visitorName = fb && fb.nama ? fb.nama : 'Sobat Belajar';
             const stars = '⭐'.repeat(Math.max(1, Math.min(5, Number(fb?.rating) || 5)));
             const instansi = fb && fb.instansi ? ` (${fb.instansi})` : '';
 
             const visitor = new StudioCharacter({
                 name: visitorName,
                 role: 'visitor',
-                x: WAYPOINTS.main_door_out.x,
-                y: WAYPOINTS.main_door_out.y,
-                speed: 2.0
+                x: WAYPOINTS.outer_entry.x,
+                y: WAYPOINTS.outer_entry.y,
+                speed: 1.7
             });
             characters.push(visitor);
-            visitor.say(`${stars} Keren studionya!`, 6);
-            showToast('⭐', `Ulasan baru dari ${visitorName}${instansi} ${stars}`);
+            visitor.say('👀 Lihat studio dari kaca!', 4);
+            if (notifyToast) {
+                showToast('⭐', `Kunjungan baru: ${visitorName}${instansi} ${stars}`);
+            }
 
-            // Walk through control room into waiting chair inside studio, then exit
-            visitor.walkTo('wait_seat_2', () => {
-                visitor.say(fb?.saran ? `"${fb.saran.slice(0, 28)}..."` : `${stars} Terima kasih JB Radio!`, 5.5);
+            const spot = Math.random() > 0.5 ? 'outer_view_1' : 'outer_view_2';
+            visitor.walkTo(spot, () => {
+                visitor.facing = 'up'; // Face the studio glass!
+                visitor.say(fb?.saran ? `${stars} ${fb.saran.slice(0, 26)}` : `${stars} Halo Sobat Belajar!`, 5.5);
                 setTimeout(() => {
                     if (characters.includes(visitor)) {
-                        visitor.say('👋 Pamit dulu ya!', 3.5);
-                        visitor.walkTo('main_door_out', () => {
+                        visitor.say('👋 Keren studionya!', 3);
+                        visitor.walkTo('outer_exit', () => {
                             const i = characters.indexOf(visitor);
                             if (i !== -1) characters.splice(i, 1);
                         });
                     }
-                }, 6000);
+                }, 5800);
             });
         }
 
         // =========================================================================
-        // 8. SCHEDULE HUD & CLOCK SYNC
+        // 9. SCHEDULE HUD & CLOCK SYNC
         // =========================================================================
         function parseRange(waktuStr) {
             if (!waktuStr) return null;
@@ -1499,7 +1663,6 @@
                 }
             });
 
-            // Fallback to first schedule if outside hours so monitor still looks informative
             const isActuallyLive = !!foundActive;
             if (!foundActive && programList.length > 0) {
                 foundActive = programList[0];
@@ -1618,7 +1781,6 @@
             }
         }
 
-        // Real-Time Polling from /api/studio-live-state every 10 seconds
         async function pollLiveState() {
             try {
                 const res = await fetch('/api/studio-live-state', { cache: 'no-store' });
@@ -1636,16 +1798,14 @@
                         state.lastFeedbackId = data.latestFeedback.id;
                     } else if (data.latestFeedback.id > state.lastFeedbackId) {
                         state.lastFeedbackId = data.latestFeedback.id;
-                        spawnVisitorWithFeedback(data.latestFeedback);
+                        spawnOuterGlassVisitor(data.latestFeedback, true);
                     }
                 }
-            } catch (err) {
-                // Keep running smoothly even if network briefly blips
-            }
+            } catch (err) {}
         }
 
         // =========================================================================
-        // 9. PRESENTATION DEMO CONTROLS (window.studioSim)
+        // 10. PRESENTATION DEMO CONTROLS
         // =========================================================================
         const demoNames = ['Kak Raka', 'Kak Nadia', 'Kak Dimas', 'Kak Citra', 'Kak Bagas'];
         let demoIdx = 0;
@@ -1656,7 +1816,6 @@
                 state.isOnAir = true;
                 document.getElementById('demo-mode-badge').classList.remove('hidden');
 
-                // Clear current hosts
                 for (let i = characters.length - 1; i >= 0; i--) {
                     if (characters[i].role === 'host') characters.splice(i, 1);
                 }
@@ -1672,18 +1831,18 @@
 
                 state.activeShow = {
                     id: 999,
-                    nama_acara: 'Sapa Pagi Edukasi JB Radio',
+                    nama_acara: 'Sapa Pagi Halo Sobat Belajar',
                     penyiar: name,
                     jam_tayang: '08.00 - 10.00',
                     jenis_musik: 'Pop & Edukasi'
                 };
                 updateActiveShowCard();
 
-                host.say('👋 Masuk ruang kontrol...', 3.5);
-                showToast('🎙️', `${name} berjalan masuk ke Ruang Siaran`);
+                host.say('👋 Masuk ke ruang radio...', 3.2);
+                showToast('🎙️', `${name} masuk lewat pintu kiri menuju Ruang Siaran`);
                 host.walkTo('mic_seat_1', () => {
-                    host.say('🔴 Selamat pagi sobat JB Radio!', 5);
-                    showToast('🔴', `${name} mulai ON AIR di Studio Utama!`);
+                    host.say('🔴 Halo Sobat Belajar!', 5);
+                    showToast('🔴', `${name} mulai ON AIR di JB Radio!`);
                 });
             },
 
@@ -1701,10 +1860,9 @@
                 });
                 characters.push(incoming);
                 incoming.say('⏳ Siap ganti shift!', 4);
-                showToast('🔄', `${nextName} masuk ke kursi tunggu untuk ganti shift`);
+                showToast('🔄', `${nextName} masuk ke kursi tunggu ruang siaran`);
 
                 incoming.walkTo('wait_seat_1', () => {
-                    // Outgoing host leaves
                     const oldHosts = characters.filter(c => c.role === 'host');
                     oldHosts.forEach(h => {
                         h.role = 'leaving';
@@ -1715,20 +1873,19 @@
                         });
                     });
 
-                    // Incoming host moves from waiting chair to Mic 1!
                     setTimeout(() => {
                         incoming.role = 'host';
-                        incoming.say('🎙️ Gantian siaran!', 4);
+                        incoming.say('🎙️ Gantian siaran!', 3.5);
                         incoming.walkTo('mic_seat_1', () => {
                             state.activeShow = {
                                 id: 998,
-                                nama_acara: 'Bincang Santai Tekkomdik',
+                                nama_acara: 'Bincang Santai Sobat Belajar',
                                 penyiar: nextName,
                                 jam_tayang: '10.00 - 12.00',
                                 jenis_musik: 'Acoustic & Talkshow'
                             };
                             updateActiveShowCard();
-                            incoming.say('🔴 Halo sobat JB Radio!', 4.5);
+                            incoming.say('🔴 Halo Sobat Belajar!', 5);
                             showToast('🎙️', `Shift berganti ke ${nextName}`);
                         });
                     }, 1200);
@@ -1740,8 +1897,8 @@
                 state.isOnAir = true;
                 document.getElementById('demo-mode-badge').classList.remove('hidden');
 
-                const seat = !hasSeatedHostAt(1) ? 'mic_seat_2' : (!hasSeatedHostAt(2) ? 'mic_seat_3' : 'wait_seat_1');
-                const guestName = seat === 'mic_seat_2' ? 'Co-Host Rina' : (seat === 'mic_seat_3' ? 'Narasumber' : 'Tamu Studio');
+                const seat = !hasSeatedHostAt(1) ? 'mic_seat_2' : (!hasSeatedHostAt(2) ? 'mic_seat_3' : 'wait_seat_2');
+                const guestName = seat === 'mic_seat_2' ? 'Narasumber 1' : (seat === 'mic_seat_3' ? 'Narasumber 2' : 'Tamu Tunggu');
                 const c = new StudioCharacter({
                     name: guestName,
                     role: seat.startsWith('mic_') ? 'host' : 'standby',
@@ -1749,20 +1906,20 @@
                     y: WAYPOINTS.main_door_out.y
                 });
                 characters.push(c);
-                c.say('🎤 Ikut siaran bareng!', 4);
-                showToast('👥', `${guestName} berjalan masuk menuju ruang siaran`);
+                c.say('🎤 Menuju meja siaran!', 4);
+                showToast('👥', `${guestName} masuk menuju kursi depan penyiar`);
                 c.walkTo(seat, () => {
-                    c.say('🎧 Siap ngobrol seru!', 4.5);
+                    c.say('🎧 Halo Sobat Belajar!', 4.5);
                 });
             },
 
             demoVisitorFeedback() {
-                spawnVisitorWithFeedback({
+                spawnOuterGlassVisitor({
                     nama: 'Siswa SMK DIY',
                     instansi: 'Kunjungan Industri',
                     rating: 5,
-                    saran: 'Studionya keren & interaktif!'
-                });
+                    saran: 'Halo Sobat Belajar! Keren!'
+                }, true);
             },
 
             demoToggleOnAir() {
@@ -1784,18 +1941,17 @@
                 state.demoMode = false;
                 state.timeOverride = null;
                 document.getElementById('demo-mode-badge').classList.add('hidden');
-                // Remove non-staff characters and re-sync with real DB schedule
                 for (let i = characters.length - 1; i >= 0; i--) {
                     if (characters[i].role !== 'staff') characters.splice(i, 1);
                 }
                 evaluateSchedule(false);
                 updateClockAndCountdown();
-                showToast('🔁', 'Kembali ke sinkronisasi data real-time server');
+                showToast('🔁', 'Kembali ke sinkronisasi data real-time database');
             }
         };
 
         // =========================================================================
-        // 10. UI BUTTONS & KEYBOARD SHORTCUTS
+        // 11. UI BUTTONS & SHORTCUTS
         // =========================================================================
         const scheduleHud = document.getElementById('schedule-hud');
         const demoDock = document.getElementById('demo-dock');
@@ -1818,7 +1974,7 @@
         });
 
         // =========================================================================
-        // 11. MAIN ANIMATION LOOP (60 FPS)
+        // 12. MAIN ANIMATION LOOP (60 FPS)
         // =========================================================================
         let lastTs = performance.now();
         let particleTimer = 0;
@@ -1828,20 +1984,19 @@
             lastTs = ts;
             state.time += dt;
 
-            // Update characters
             characters.forEach(c => c.update(dt));
+            maybeSpawnOuterViewer(dt);
 
-            // Automatic door opening when any character is near inner door or main entrance
-            const nearInnerDoor = characters.some(c => Math.hypot(c.x - 6.5, c.y - 5.8) < 1.35);
-            const nearMainDoor  = characters.some(c => Math.hypot(c.x - 0.2, c.y - 2.4) < 1.25);
+            // Auto-open doors when characters pass near them
+            const nearInnerDoor = characters.some(c => Math.hypot(c.x - 6.5, c.y - 1.8) < 1.35);
+            const nearMainDoor  = characters.some(c => Math.hypot(c.x - 8.05, c.y - 0.35) < 1.35);
 
-            state.doorOpenAmount += ((nearInnerDoor ? 1 : 0) - state.doorOpenAmount) * Math.min(1, dt * 8);
-            state.mainDoorOpen   += ((nearMainDoor  ? 1 : 0) - state.mainDoorOpen)   * Math.min(1, dt * 8);
+            state.innerDoorOpen += ((nearInnerDoor ? 1 : 0) - state.innerDoorOpen) * Math.min(1, dt * 8);
+            state.mainDoorOpen  += ((nearMainDoor  ? 1 : 0) - state.mainDoorOpen)  * Math.min(1, dt * 8);
 
-            // Sound wave particles when ON AIR
             if (state.isOnAir) {
                 particleTimer += dt;
-                if (particleTimer > 0.75) {
+                if (particleTimer > 0.72) {
                     particleTimer = 0;
                     spawnSoundParticle();
                 }
@@ -1858,7 +2013,6 @@
             requestAnimationFrame(animate);
         }
 
-        // Boot!
         resizeCanvas();
         initControlRoomStaff();
         evaluateSchedule(false);

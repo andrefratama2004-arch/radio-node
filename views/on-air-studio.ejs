@@ -167,18 +167,15 @@
         <span id="toast-text">Halo Sobat Belajar! Memuat studio...</span>
     </div>
 
-    <!-- WELCOME BANNER FOR VISIT MODE (Mode Kunjungan Rombongan) -->
-    <div id="kunjungan-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-30 glass-hud-emerald rounded-2xl px-5 py-2.5 border border-amber-400/50 shadow-2xl pointer-events-none text-center max-w-[460px]">
-        <div class="flex items-center justify-center gap-2">
-            <span class="text-base">🎉</span>
-            <span class="font-pixel text-[10px] text-amber-300 tracking-wider">SELAMAT DATANG ROMBONGAN</span>
-            <span class="text-base">🎉</span>
+    <!-- WELCOME BANNER FOR VISIT MODE (Compact Top-Center Pill between Header Left & Right - Zero Studio Overlap!) -->
+    <div id="kunjungan-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-30 glass-hud-emerald rounded-2xl px-4 py-1.5 border border-amber-400/50 shadow-2xl pointer-events-none text-center max-w-[360px] xl:max-w-[430px]">
+        <div class="flex items-center justify-center gap-1.5 leading-none">
+            <span class="text-xs">🎉</span>
+            <span class="font-pixel text-[9px] text-amber-300 tracking-wider">SELAMAT DATANG ROMBONGAN</span>
+            <span class="text-xs">🎉</span>
         </div>
-        <div id="kunjungan-banner-name" class="text-sm sm:text-base font-extrabold text-white tracking-wide mt-0.5 truncate">
+        <div id="kunjungan-banner-name" class="text-xs sm:text-sm font-extrabold text-white tracking-wide mt-0.5 truncate">
             SMK Negeri 1 Blitar
-        </div>
-        <div class="text-[10px] text-emerald-300/90 font-medium">
-            Kunjungan Studio JB Radio &bull; Generasi Cerdas Masa Depan
         </div>
     </div>
 
@@ -568,6 +565,11 @@
             right_monitor:   { x: 12.5, y: 5.4,  sitDir: 'right' },
             ctrl_chat_spot:  { x: 9.2,  y: 6.1,  sitDir: 'up' },
 
+            // Titik rapi di DALAM ruang kontrol & ruang siaran untuk rombongan kunjungan!
+            ctrl_visit_1:    { x: 7.5,  y: 6.0,  sitDir: 'left' },
+            ctrl_visit_2:    { x: 9.4,  y: 6.3,  sitDir: 'up' },
+            studio_stand_1:  { x: 5.3,  y: 6.4,  sitDir: 'up' },
+
             // Koridor luar di depan kaca pembatas studio (untuk tamu yang melihat dari luar!)
             outer_entry:     { x: 0.2,  y: 9.1 },
             outer_view_1:    { x: 1.5,  y: 8.95, sitDir: 'up' },
@@ -627,6 +629,7 @@
         // 5. CHARACTER CLASS & LIVELY STAFF ROUTINES
         // =========================================================================
         let charIdCounter = 1;
+        let lastGroupTalkTime = 0;
         const characters = [];
 
         class StudioCharacter {
@@ -709,20 +712,22 @@
                         this.walkPhase += dt * 11;
                     }
                 } else if (this.role === 'kunjungan_group' && this.state !== 'walking') {
-                    // Cheerful occasional reactions from visiting school/institution group
+                    // Calm turn-taking speech with long intervals (at least 24s between ANY group member speaking!)
                     this.staffTimer -= dt;
                     if (this.staffTimer <= 0) {
-                        this.staffTimer = 14 + Math.random() * 14;
-                        const inst = state.kunjunganMode.nama_instansi || 'Kunjungan';
-                        const lines = [
-                            '📸 Keren banget studionya!',
-                            '👋 Halo JB Radio!',
-                            `✨ Salam dari ${inst}!`,
-                            '🎙️ Seru lihat siaran langsung!',
-                            '🙌 Halo Sobat Belajar!'
-                        ];
-                        if (!characters.some(o => o.role === 'kunjungan_group' && o.id !== this.id && o.bubble)) {
-                            this.say(lines[Math.floor(Math.random() * lines.length)], 4.5);
+                        this.staffTimer = 26 + Math.random() * 18;
+                        const someoneTalking = characters.some(o => o.role === 'kunjungan_group' && o.bubble);
+                        if (!someoneTalking && (state.time - lastGroupTalkTime) >= 24) {
+                            lastGroupTalkTime = state.time;
+                            const inst = state.kunjunganMode.nama_instansi || 'Kunjungan';
+                            const lines = [
+                                '📸 Keren banget studionya!',
+                                '👋 Halo JB Radio!',
+                                `✨ Salam dari ${inst}!`,
+                                '🎙️ Seru lihat siaran langsung!',
+                                '🙌 Generasi Cerdas Masa Depan!'
+                            ];
+                            this.say(lines[Math.floor(Math.random() * lines.length)], 5.5);
                         }
                     }
                 } else if (this.role === 'staff' && this.homeDesk && this.state !== 'walking') {
@@ -1717,6 +1722,26 @@
             }
         }
 
+        // Handle incoming feedback: can be spoken either by a visiting guest INSIDE or a visitor OUTSIDE the glass!
+        function handleNewFeedback(fb, notifyToast = true) {
+            const insideGroup = characters.filter(c => c.role === 'kunjungan_group' && c.state !== 'walking');
+            if (insideGroup.length > 0 && Math.random() < 0.55) {
+                const speaker = insideGroup[Math.floor(Math.random() * insideGroup.length)];
+                const stars = '⭐'.repeat(Math.max(1, Math.min(5, Number(fb?.rating) || 5)));
+                const visitorName = fb && fb.nama ? fb.nama : speaker.name;
+                const instansi = fb && fb.instansi ? ` (${fb.instansi})` : '';
+                const fullMsg = fb?.saran ? `${stars} ${visitorName}: "${fb.saran.trim()}"` : `${stars} Halo Sobat Belajar!`;
+                const readDuration = Math.min(11, Math.max(6.5, fullMsg.length * 0.1));
+                lastGroupTalkTime = state.time;
+                speaker.say(fullMsg, readDuration);
+                if (notifyToast) {
+                    showToast('⭐', `Ulasan baru dari ${visitorName}${instansi} ${stars}`);
+                }
+                return;
+            }
+            spawnOuterGlassVisitor(fb, notifyToast);
+        }
+
         // Visitor walks along outside corridor and looks through the front glass into the studio!
         function spawnOuterGlassVisitor(fb, notifyToast = true) {
             const visitorName = fb && fb.nama ? fb.nama : 'Sobat Belajar';
@@ -1967,32 +1992,45 @@
                 if (i !== -1) characters.splice(i, 1);
             });
 
-            // Uniform shirt color derived from institution name so they look like a cohesive school group!
+            // Uniform shirt color derived from institution name so they look like a cohesive group
             const groupColor = SHIRT_COLORS[hashString(instansi) % SHIRT_COLORS.length];
-            const shortTag = instansi.length > 14 ? instansi.slice(0, 13) + '…' : instansi;
 
-            // Seat plan: up to 4 outside viewing glass + up to 2 inside waiting chairs
+            // Arrange ALL visiting participants neatly INSIDE the rooms (no crowding outside!)
             const spots = [
-                { key: 'outer_view_1', label: shortTag, inside: false },
-                { key: 'outer_view_2', label: shortTag, inside: false },
-                { key: 'wait_seat_1',  label: 'Pendamping', inside: true },
-                { key: 'outer_view_3', label: shortTag, inside: false },
-                { key: 'wait_seat_2',  label: 'Perwakilan', inside: true },
-                { key: 'outer_view_4', label: shortTag, inside: false }
-            ].slice(0, normalized.jumlah_tamu);
+                { key: 'wait_seat_1',    label: 'Pendamping',   sit: true  },
+                { key: 'wait_seat_2',    label: 'Siswa 1',      sit: true  },
+                { key: 'ctrl_visit_1',   label: 'Siswa 2',      sit: false },
+                { key: 'mic_seat_2',     label: 'Perwakilan 1', sit: true, onlyIfFree: true },
+                { key: 'ctrl_visit_2',   label: 'Siswa 3',      sit: false },
+                { key: 'mic_seat_3',     label: 'Perwakilan 2', sit: true, onlyIfFree: true }
+            ];
 
-            spots.forEach((sp, idx) => {
+            const selectedSpots = [];
+            for (const sp of spots) {
+                if (selectedSpots.length >= normalized.jumlah_tamu) break;
+                if (sp.onlyIfFree) {
+                    const occupied = characters.some(c => c.targetKey === sp.key && c.role === 'host');
+                    if (occupied) continue;
+                }
+                selectedSpots.push(sp);
+            }
+            if (selectedSpots.length < normalized.jumlah_tamu) {
+                selectedSpots.push({ key: 'studio_stand_1', label: 'Siswa 4', sit: false });
+            }
+
+            lastGroupTalkTime = state.time;
+
+            selectedSpots.forEach((sp, idx) => {
                 const wp = WAYPOINTS[sp.key];
-                const startPos = sp.inside ? WAYPOINTS.main_door_out : WAYPOINTS.outer_entry;
                 const guest = new StudioCharacter({
                     name: sp.label,
                     role: 'kunjungan_group',
-                    x: animate ? startPos.x : wp.x,
-                    y: animate ? startPos.y : wp.y,
+                    x: animate ? WAYPOINTS.main_door_out.x : wp.x,
+                    y: animate ? WAYPOINTS.main_door_out.y : wp.y,
                     targetKey: sp.key,
                     facing: wp.sitDir,
-                    speed: 1.75,
-                    initialState: animate ? 'walking' : (sp.inside ? 'sitting' : 'idle'),
+                    speed: 1.65,
+                    initialState: animate ? 'walking' : (sp.sit ? 'sitting' : 'idle'),
                     style: {
                         shirt: groupColor,
                         hair: HAIR_COLORS[(idx + hashString(instansi)) % HAIR_COLORS.length],
@@ -2000,17 +2038,20 @@
                         pants: '#1e293b'
                     }
                 });
-                guest.staffTimer = 5 + idx * 5;
+                // Long staggered timers so they take turns calmly
+                guest.staffTimer = 22 + idx * 16;
                 characters.push(guest);
 
                 if (animate) {
                     setTimeout(() => {
                         if (!characters.includes(guest)) return;
                         guest.walkTo(sp.key, () => {
-                            if (idx === 0) guest.say(`🎉 Halo JB Radio dari ${instansi}!`, 5.5);
-                            if (idx === 2) guest.say('📸 Seru lihat studio langsung!', 5);
+                            if (idx === 0) {
+                                lastGroupTalkTime = state.time;
+                                guest.say(`🎉 Halo JB Radio dari ${instansi}!`, 6);
+                            }
                         });
-                    }, idx * 450);
+                    }, idx * 650);
                 }
             });
 
@@ -2042,7 +2083,7 @@
                         state.lastFeedbackId = data.latestFeedback.id;
                     } else if (data.latestFeedback.id > state.lastFeedbackId) {
                         state.lastFeedbackId = data.latestFeedback.id;
-                        spawnOuterGlassVisitor(data.latestFeedback, true);
+                        handleNewFeedback(data.latestFeedback, true);
                     }
                 }
             } catch (err) {}
@@ -2158,7 +2199,7 @@
             },
 
             demoVisitorFeedback() {
-                spawnOuterGlassVisitor({
+                handleNewFeedback({
                     nama: 'Siswa SMK DIY',
                     instansi: 'Kunjungan Industri',
                     rating: 5,

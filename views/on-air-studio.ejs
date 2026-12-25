@@ -191,6 +191,9 @@
             <button onclick="studioSim.demoToggleOnAir()" class="px-2.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-[11px] font-semibold transition cursor-pointer">
                 🔴 On/Off Air
             </button>
+            <button onclick="studioSim.demoToggleClosed()" class="px-2.5 py-1.5 rounded-xl bg-purple-700/90 hover:bg-purple-600 text-white text-[11px] font-semibold transition cursor-pointer">
+                👻 Mode Tutup Malam
+            </button>
             <button onclick="studioSim.setTimeOverride('morning')" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 text-[11px] font-semibold border border-slate-700 transition cursor-pointer">
                 ☀️ Pagi
             </button>
@@ -299,10 +302,12 @@
         }
 
         const state = {
-            isOnAir: true,
+            isOnAir: false,
+            isClosed: false, // True when outside broadcast hours (dark studio + cute midnight ghosts!)
             activeShow: null,
             nextShow: null,
             activeEndTime: null,
+            nextStartTime: null,
             minutesToNext: null,
             demoMode: false,
             timeOverride: null,
@@ -312,6 +317,8 @@
             innerDoorOpen: 0,
             mainDoorOpen: 0,
             particles: [],
+            ghosts: [],
+            ghostSpawnTimer: 3,
             time: 0
         };
 
@@ -761,6 +768,8 @@
         }
 
         function initControlRoomStaff() {
+            if (state.isClosed) return; // Studio tutup, pegawai sudah pulang!
+            if (characters.some(c => c.role === 'staff')) return;
             const staffSpecs = [
                 { name: 'Op. Audio', desk: 'emp_desk_1', style: { shirt: '#0ea5e9', hair: '#1e1b18', skin: '#f1c27d', pants: '#1e293b' } },
                 { name: 'Produser',  desk: 'emp_desk_2', style: { shirt: '#10b981', hair: '#3f2a1d', skin: '#ffdbac', pants: '#1e293b' } },
@@ -780,10 +789,233 @@
                     speed: 1.55,
                     style: s.style
                 });
-                // Stagger calmly so only 1 staff moves occasionally
                 c.staffTimer = 12 + idx * 14;
                 characters.push(c);
             });
+        }
+
+        // =========================================================================
+        // 5B. CUTE MIDNIGHT GHOST EASTER EGG (POCONG & TUYUL IMUT SAAT STUDIO TUTUP)
+        // =========================================================================
+        function spawnCuteGhost() {
+            if (!state.isClosed) return;
+            if (state.ghosts.length >= 2) return;
+
+            const existingTypes = state.ghosts.map(g => g.type);
+            let type = Math.random() > 0.5 ? 'pocong' : 'tuyul';
+            if (existingTypes.includes(type)) {
+                type = type === 'pocong' ? 'tuyul' : 'pocong';
+            }
+
+            // Pick a spooky-cute stroll path inside Studio or Control Room
+            const routes = [
+                [{ x: 1.5, y: 6.5 }, { x: 4.5, y: 5.8 }, { x: 4.8, y: 2.2 }, { x: 1.5, y: 2.8 }],
+                [{ x: 8.0, y: 6.5 }, { x: 11.8, y: 6.2 }, { x: 11.5, y: 2.0 }, { x: 8.2, y: 2.2 }],
+                [{ x: 2.5, y: 2.0 }, { x: 5.2, y: 2.0 }, { x: 8.0, y: 2.2 }, { x: 10.5, y: 6.2 }]
+            ];
+            const path = routes[Math.floor(Math.random() * routes.length)].map(p => ({ ...p }));
+            const start = path.shift();
+
+            const pocongLines = [
+                'Boing.. sepi nih 👻',
+                'Numpang ngadem di studio~',
+                'Kapan jam 06.00 yaa?',
+                'Halo Sobat... tidur yuk 🌙'
+            ];
+            const tuyulLines = [
+                'Hihihi.. mixer-nya keren!',
+                'Tes mic.. 1 2 3 👻',
+                'Studio gelap tapi adem~',
+                'Besok pagi ikut siaran ah!'
+            ];
+
+            const lines = type === 'pocong' ? pocongLines : tuyulLines;
+            state.ghosts.push({
+                type,
+                x: start.x,
+                y: start.y,
+                path,
+                speed: type === 'pocong' ? 1.15 : 1.75,
+                phase: Math.random() * 6,
+                alpha: 0,
+                life: 16 + Math.random() * 8,
+                bubble: lines[Math.floor(Math.random() * lines.length)],
+                bubbleTimer: 5.5
+            });
+        }
+
+        function updateGhosts(dt) {
+            if (!state.isClosed) {
+                state.ghosts.length = 0;
+                return;
+            }
+            state.ghostSpawnTimer -= dt;
+            if (state.ghostSpawnTimer <= 0) {
+                spawnCuteGhost();
+                state.ghostSpawnTimer = 8 + Math.random() * 8;
+            }
+
+            for (let i = state.ghosts.length - 1; i >= 0; i--) {
+                const g = state.ghosts[i];
+                g.life -= dt;
+                g.phase += dt * (g.type === 'pocong' ? 5.5 : 10);
+                if (g.bubbleTimer > 0) {
+                    g.bubbleTimer -= dt;
+                    if (g.bubbleTimer <= 0) g.bubble = '';
+                }
+
+                // Fade in / fade out softly
+                if (g.life < 2.2) {
+                    g.alpha = Math.max(0, g.alpha - dt * 0.55);
+                } else {
+                    g.alpha = Math.min(0.88, g.alpha + dt * 0.7);
+                }
+
+                if (g.path.length > 0) {
+                    const next = g.path[0];
+                    const dx = next.x - g.x;
+                    const dy = next.y - g.y;
+                    const dist = Math.hypot(dx, dy);
+                    const step = g.speed * dt;
+                    if (dist <= step) {
+                        g.x = next.x;
+                        g.y = next.y;
+                        g.path.shift();
+                    } else {
+                        g.x += (dx / dist) * step;
+                        g.y += (dy / dist) * step;
+                    }
+                }
+
+                if (g.life <= 0 || g.path.length === 0 && g.alpha <= 0.02) {
+                    state.ghosts.splice(i, 1);
+                } else if (g.path.length === 0 && g.life > 2.2) {
+                    g.life = 2.0;
+                }
+            }
+        }
+
+        function drawCuteGhost(g) {
+            const foot = iso(g.x, g.y, 0);
+            const scale = TILE_W / 52;
+            const s = (v) => Math.round(v * scale);
+
+            // Hop height for Pocong, gentle float/scurry for Tuyul
+            const hop = g.type === 'pocong'
+                ? Math.abs(Math.sin(g.phase)) * s(14)
+                : Math.abs(Math.sin(g.phase)) * s(4);
+
+            const px = Math.round(foot.x);
+            const py = Math.round(foot.y - hop);
+
+            ctx.save();
+            ctx.globalAlpha = g.alpha;
+
+            // Soft spectral aura
+            const aura = ctx.createRadialGradient(px, py - s(16), 2, px, py - s(16), s(24));
+            aura.addColorStop(0, g.type === 'pocong' ? 'rgba(186, 230, 253, 0.32)' : 'rgba(167, 243, 208, 0.28)');
+            aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(px, py - s(16), s(24), 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ground shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(foot.x, foot.y + 2, s(8), s(3.8), 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (g.type === 'pocong') {
+                // Cute wrapped white pixel Pocong!
+                // Top knot ("kuncir" kain kafan)
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(px - s(2.5), py - s(39), s(5), s(6));
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(px - s(4), py - s(34), s(8), s(2)); // tali atas
+
+                // Head & Body wrapped in white cloth
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(px - s(6.5), py - s(32), s(13), s(27));
+                // Cloth shading
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(px + s(3), py - s(32), s(3.5), s(27));
+                // Middle & bottom wrap ties
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(px - s(6.5), py - s(16), s(13), s(1.8));
+                ctx.fillRect(px - s(5.5), py - s(7), s(11), s(1.8));
+
+                // Cute face opening
+                ctx.fillStyle = '#dbeafe';
+                ctx.fillRect(px - s(4.5), py - s(29), s(9), s(9));
+                // Cute sparkling eyes
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(px - s(3), py - s(26), s(2.2), s(2.6));
+                ctx.fillRect(px + s(1.2), py - s(26), s(2.2), s(2.6));
+                // Cute pink rosy cheeks!
+                ctx.fillStyle = '#f472b6';
+                ctx.fillRect(px - s(4.2), py - s(23), s(2), s(1.5));
+                ctx.fillRect(px + s(2.6), py - s(23), s(2), s(1.5));
+            } else {
+                // Cute tiny bald pixel Tuyul!
+                const legSwing = Math.sin(g.phase) * 3;
+                // Little feet
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(px - s(4), py - s(6) + s(legSwing * 0.4), s(3), s(6));
+                ctx.fillRect(px + s(1), py - s(6) - s(legSwing * 0.4), s(3), s(6));
+                // Cute green/white shorts
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(px - s(5), py - s(11), s(10), s(5.5));
+                // Tiny pale torso
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(px - s(4.5), py - s(17), s(9), s(6.5));
+                // Big cute round bald head
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(px - s(6), py - s(28), s(12), s(11));
+                // Shiny bald highlight
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(px - s(3.5), py - s(27), s(3), s(2));
+                // Big cute eyes + rosy cheeks
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(px - s(3.5), py - s(23), s(2.4), s(2.6));
+                ctx.fillRect(px + s(1.2), py - s(23), s(2.4), s(2.6));
+                ctx.fillStyle = '#fb7185';
+                ctx.fillRect(px - s(5), py - s(20.5), s(2), s(1.5));
+                ctx.fillRect(px + s(3), py - s(20.5), s(2), s(1.5));
+            }
+
+            // Cute Nametag
+            const tagY = py - s(43);
+            ctx.font = `700 ${Math.max(8, Math.floor(9.5 * scale))}px Inter, sans-serif`;
+            const label = g.type === 'pocong' ? '👻 Pocong Imut' : '👻 Tuyul Imut';
+            const nw = ctx.measureText(label).width + 10;
+            ctx.fillStyle = 'rgba(30, 27, 75, 0.85)';
+            roundRect(ctx, px - nw / 2, tagY - 7, nw, 14, 5);
+            ctx.fill();
+            ctx.fillStyle = '#c4b5fd';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, px, tagY);
+
+            // Cute speech bubble
+            if (g.bubble) {
+                ctx.font = `600 ${Math.max(9.5, Math.floor(10 * scale))}px Inter, sans-serif`;
+                const lines = wrapBubbleText(g.bubble, 190, 2);
+                const lineH = 13;
+                const tw = Math.max(...lines.map(l => ctx.measureText(l).width));
+                const bw = tw + 16;
+                const bh = lines.length * lineH + 8;
+                const by = tagY - 12 - bh;
+                ctx.fillStyle = 'rgba(241, 245, 249, 0.92)';
+                roundRect(ctx, px - bw / 2, by, bw, bh, 8);
+                ctx.fill();
+                ctx.fillStyle = '#1e1b4b';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                lines.forEach((l, i) => ctx.fillText(l, px, by + 5 + lineH * (i + 0.5)));
+            }
+
+            ctx.restore();
         }
 
         // Occasional ambient passerby outside the front viewing glass (disabled while Kunjungan Group is active)
@@ -884,15 +1116,17 @@
                 ctx.fill();
             }
 
-            // Soft desk lamp glow in Control Room
-            const ctrlSpot = iso(9.7, 4.1, 0.03);
-            const ctrlGrad = ctx.createRadialGradient(ctrlSpot.x, ctrlSpot.y, 4, ctrlSpot.x, ctrlSpot.y, TILE_W * 2.4);
-            ctrlGrad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
-            ctrlGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            ctx.fillStyle = ctrlGrad;
-            ctx.beginPath();
-            ctx.ellipse(ctrlSpot.x, ctrlSpot.y, TILE_W * 2.4, TILE_H * 2.0, 0, 0, Math.PI * 2);
-            ctx.fill();
+            // Soft desk lamp glow in Control Room (off when studio is closed!)
+            if (!state.isClosed) {
+                const ctrlSpot = iso(9.7, 4.1, 0.03);
+                const ctrlGrad = ctx.createRadialGradient(ctrlSpot.x, ctrlSpot.y, 4, ctrlSpot.x, ctrlSpot.y, TILE_W * 2.4);
+                ctrlGrad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+                ctrlGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = ctrlGrad;
+                ctx.beginPath();
+                ctx.ellipse(ctrlSpot.x, ctrlSpot.y, TILE_W * 2.4, TILE_H * 2.0, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
 
             // Welcome mat at Main Entrance (Control Room back wall gx: 7.4..8.7, gy: 0)
             drawPoly([
@@ -1035,15 +1269,30 @@
                 });
             });
 
+            // --- CUTE MIDNIGHT GHOSTS (only when studio is closed / lights out!) ---
+            state.ghosts.forEach(g => {
+                renderables.push({
+                    depth: g.x + g.y + 0.2,
+                    draw: () => drawCuteGhost(g)
+                });
+            });
+
             renderables.sort((a, b) => a.depth - b.depth);
             renderables.forEach(r => r.draw());
 
             // Floating Sound Particles
             drawSoundParticles();
 
-            // Ambient Time-of-Day Tint
-            ctx.fillStyle = theme.ambientTint;
-            ctx.fillRect(0, 0, W, H);
+            // Ambient Time-of-Day Tint (or Dark Lights-Out Dimming when Studio is Closed!)
+            if (state.isClosed) {
+                ctx.fillStyle = 'rgba(3, 7, 18, 0.56)';
+                ctx.fillRect(0, 0, W, H);
+                // Re-draw ghosts softly on top of darkness so they glow faintly in the dark!
+                state.ghosts.forEach(g => drawCuteGhost(g));
+            } else {
+                ctx.fillStyle = theme.ambientTint;
+                ctx.fillRect(0, 0, W, H);
+            }
         }
 
         // --- Prominent JB RADIO + "HALO SOBAT BELAJAR!" Studio Wall Sign ---
@@ -1795,48 +2044,81 @@
                 }
             });
 
-            const isActuallyLive = !!foundActive;
-            if (!foundActive && programList.length > 0) {
-                foundActive = programList[0];
-                const r = parseRange(foundActive.jam_tayang);
-                state.activeEndTime = r ? r.endStr : null;
+            // If no show left today, next show is tomorrow's first show!
+            if (!foundActive && !foundNext && programList.length > 0) {
+                foundNext = programList[0];
             }
 
             const prevShowId = state.activeShow ? state.activeShow.id : null;
             const prevAnnouncer = state.activeShow ? state.activeShow.penyiar : null;
+            const wasClosed = state.isClosed;
 
             state.activeShow = foundActive;
             state.nextShow = foundNext;
             state.minutesToNext = isFinite(minDiffNext) ? minDiffNext : null;
-            state.isOnAir = isActuallyLive || programList.length > 0;
+            state.isOnAir = !!foundActive;
+            state.isClosed = !foundActive;
+
+            if (foundNext) {
+                const nr = parseRange(foundNext.jam_tayang);
+                state.nextStartTime = nr ? nr.startStr : null;
+            } else {
+                state.nextStartTime = null;
+            }
+
+            // When studio closes (lights out): send everyone home! When it opens at 06:00: bring staff back!
+            if (state.isClosed) {
+                if (!wasClosed || characters.length > 0) {
+                    characters.length = 0;
+                    state.kunjunganSignature = '';
+                    if (state.ghosts.length === 0) state.ghostSpawnTimer = 2.5;
+                }
+            } else {
+                state.ghosts.length = 0;
+                initControlRoomStaff();
+            }
 
             renderScheduleHUD(foundActive, foundNext);
             updateActiveShowCard();
 
-            const showChanged = (foundActive && (foundActive.id !== prevShowId || foundActive.penyiar !== prevAnnouncer));
-            syncCharactersWithSchedule(animateChanges && showChanged);
+            if (!state.isClosed) {
+                const showChanged = (foundActive && (foundActive.id !== prevShowId || foundActive.penyiar !== prevAnnouncer));
+                syncCharactersWithSchedule(animateChanges && showChanged);
+            }
         }
 
         function updateActiveShowCard() {
             const show = state.activeShow;
+            const nextShow = state.nextShow;
+            const pill = document.getElementById('header-status-pill');
+            const statusText = document.getElementById('header-status-text');
+            const eqBars = document.querySelectorAll('.eq-bar');
+
+            if (state.isClosed) {
+                document.getElementById('current-show').innerText = 'Studio Tutup (Istirahat Malam)';
+                document.getElementById('current-announcer').innerText = nextShow ? `Besok: ${nextShow.nama_acara}` : 'Menunggu Jadwal Pagi';
+                document.getElementById('current-time-badge').innerText = nextShow ? `Mulai: ${nextShow.jam_tayang}` : 'Tutup';
+                pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/90 border border-indigo-400/40 text-indigo-200 text-xs font-bold';
+                statusText.innerText = 'OFF AIR';
+                document.getElementById('card-live-label').innerText = 'STUDIO TUTUP';
+                eqBars.forEach(b => b.classList.add('eq-paused'));
+                return;
+            }
+
             document.getElementById('current-show').innerText = show ? show.nama_acara : 'Tidak Ada Jadwal Aktif';
             document.getElementById('current-announcer').innerText = show ? (show.penyiar || 'Belum Ditentukan') : '-';
             document.getElementById('current-time-badge').innerText = show ? `Pukul: ${show.jam_tayang}` : '--:--';
             document.getElementById('current-genre').innerText = show ? `🎵 ${show.jenis_musik || 'Edukasi & Hiburan'}` : '🎵 Auto-DJ Playlist';
 
-            const pill = document.getElementById('header-status-pill');
-            const statusText = document.getElementById('header-status-text');
-            const eqBars = document.querySelectorAll('.eq-bar');
-
             if (state.isOnAir) {
-                pill.className = 'flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/90 border border-red-400/50 text-white text-xs font-bold shadow-lg shadow-red-900/40';
+                pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-600/90 border border-red-400/50 text-white text-xs font-bold shadow-lg shadow-red-900/40';
                 statusText.innerText = 'ON AIR';
-                document.getElementById('card-live-label').innerText = 'SEDANG MENGUDARA';
+                document.getElementById('card-live-label').innerText = 'ON AIR';
                 eqBars.forEach(b => b.classList.remove('eq-paused'));
             } else {
-                pill.className = 'flex items-center gap-2 px-3 py-1 rounded-full bg-slate-700/90 border border-slate-500/50 text-slate-200 text-xs font-bold';
+                pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-700/90 border border-slate-500/50 text-slate-200 text-xs font-bold';
                 statusText.innerText = 'OFF AIR';
-                document.getElementById('card-live-label').innerText = 'MODE STANDBY';
+                document.getElementById('card-live-label').innerText = 'STANDBY';
                 eqBars.forEach(b => b.classList.add('eq-paused'));
             }
         }
@@ -1900,7 +2182,16 @@
             document.getElementById('live-clock').innerText = `${hh}:${mm}:${ss}`;
 
             const cdEl = document.getElementById('countdown-badge');
-            if (state.activeEndTime) {
+            if (state.isClosed && state.nextStartTime) {
+                const [sh, sm] = state.nextStartTime.split(':').map(Number);
+                const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+                let startSec = sh * 3600 + sm * 60;
+                if (startSec <= nowSec) startSec += 24 * 3600;
+                const diff = startSec - nowSec;
+                const hrs = Math.floor(diff / 3600);
+                const mins = Math.floor((diff % 3600) / 60);
+                cdEl.innerText = `Buka dlm: ${hrs}j ${mins}m`;
+            } else if (state.activeEndTime) {
                 const [eh, em] = state.activeEndTime.split(':').map(Number);
                 const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
                 const endSec = eh * 3600 + em * 60;
@@ -2070,6 +2361,9 @@
         window.studioSim = {
             demoAnnouncerEnter() {
                 state.demoMode = true;
+                state.isClosed = false;
+                state.ghosts.length = 0;
+                initControlRoomStaff();
                 state.isOnAir = true;
                 document.getElementById('demo-mode-badge').classList.remove('hidden');
 
@@ -2105,6 +2399,9 @@
 
             demoShiftChange() {
                 state.demoMode = true;
+                state.isClosed = false;
+                state.ghosts.length = 0;
+                initControlRoomStaff();
                 state.isOnAir = true;
                 document.getElementById('demo-mode-badge').classList.remove('hidden');
 
@@ -2151,6 +2448,9 @@
 
             demoAddCoHost() {
                 state.demoMode = true;
+                state.isClosed = false;
+                state.ghosts.length = 0;
+                initControlRoomStaff();
                 state.isOnAir = true;
                 document.getElementById('demo-mode-badge').classList.remove('hidden');
 
@@ -2181,6 +2481,9 @@
 
             demoToggleKunjungan() {
                 state.demoMode = true;
+                state.isClosed = false;
+                state.ghosts.length = 0;
+                initControlRoomStaff();
                 document.getElementById('demo-mode-badge').classList.remove('hidden');
                 const nextActive = !state.kunjunganMode.aktif;
                 applyKunjunganMode({
@@ -2196,10 +2499,36 @@
 
             demoToggleOnAir() {
                 state.demoMode = true;
+                state.isClosed = false;
+                state.ghosts.length = 0;
+                initControlRoomStaff();
                 state.isOnAir = !state.isOnAir;
                 document.getElementById('demo-mode-badge').classList.remove('hidden');
                 updateActiveShowCard();
                 showToast(state.isOnAir ? '🔴' : '🌙', state.isOnAir ? 'Lampu Studio ON AIR dinyalakan' : 'Studio masuk mode OFF AIR / Standby');
+            },
+
+            demoToggleClosed() {
+                state.demoMode = true;
+                state.isClosed = !state.isClosed;
+                document.getElementById('demo-mode-badge').classList.remove('hidden');
+                if (state.isClosed) {
+                    state.isOnAir = false;
+                    state.timeOverride = 'night';
+                    characters.length = 0;
+                    state.ghosts.length = 0;
+                    spawnCuteGhost();
+                    setTimeout(() => { if (state.isClosed) spawnCuteGhost(); }, 1800);
+                    showToast('👻', 'Mode Tutup Malam aktif — lampu dimatikan, ada tamu imut lewat!');
+                } else {
+                    state.isOnAir = true;
+                    state.timeOverride = 'morning';
+                    state.ghosts.length = 0;
+                    initControlRoomStaff();
+                    showToast('☀️', 'Pagi tiba! Lampu studio kembali menyala');
+                }
+                updateActiveShowCard();
+                updateClockAndCountdown();
             },
 
             setTimeOverride(tod) {
@@ -2259,7 +2588,8 @@
             state.time += dt;
 
             characters.forEach(c => c.update(dt));
-            maybeSpawnOuterViewer(dt);
+            updateGhosts(dt);
+            if (!state.isClosed) maybeSpawnOuterViewer(dt);
 
             // Auto-open doors when characters pass near them
             const nearInnerDoor = characters.some(c => Math.hypot(c.x - 6.5, c.y - 1.8) < 1.35);

@@ -409,32 +409,67 @@ app.get('/uploads/:filename', (req, res) => {
     }).catch(() => res.status(500).send('Gagal menyiapkan tabel naskah di database.'));
 });
 
-// Rute untuk Halaman Monitor TV On-Air (Digital Signage) - Sinkron WIB & TiDB Cloud
+// Helper query untuk jadwal On-Air hari ini (WIB)
+const ON_AIR_SCHEDULE_QUERY = `
+    SELECT 
+        ps.id,
+        ps.program_siaran AS nama_acara,
+        ps.waktu AS jam_tayang,
+        ps.jenis_musik,
+        COALESCE(NULLIF(TRIM(p.nama), ''), 'Belum Ditentukan') AS penyiar,
+        COALESCE(j.status, '') AS status_jadwal
+    FROM program_siaran ps
+    LEFT JOIN jadwal j 
+        ON ps.id = j.program_siaran_id 
+        AND j.tanggal_siaran = DATE(DATE_ADD(NOW(), INTERVAL 7 HOUR))
+        AND j.status != 'Pending'
+        AND j.status != 'Ditolak'
+    LEFT JOIN pengguna p ON j.pengguna_id = p.id
+    ORDER BY ps.waktu ASC
+`;
+
+// Rute untuk Halaman Monitor TV On-Air (Digital Signage - Tipe Klasik)
 app.get('/on-air-display', (req, res) => {
-    const query = `
-        SELECT 
-            ps.id,
-            ps.program_siaran AS nama_acara,
-            ps.waktu AS jam_tayang,
-            ps.jenis_musik,
-            COALESCE(NULLIF(TRIM(p.nama), ''), 'Belum Ditentukan') AS penyiar
-        FROM program_siaran ps
-        LEFT JOIN jadwal j 
-            ON ps.id = j.program_siaran_id 
-            AND j.tanggal_siaran = DATE(DATE_ADD(NOW(), INTERVAL 7 HOUR))
-            AND j.status != 'Pending'
-            AND j.status != 'Ditolak'
-        LEFT JOIN pengguna p ON j.pengguna_id = p.id
-        ORDER BY ps.waktu ASC
-    `;
-    
-    db.query(query, (err, results) => {
+    db.query(ON_AIR_SCHEDULE_QUERY, (err, results) => {
         if (err) {
             console.error("Gagal mengambil data on-air display:", err);
             results = [];
         }
         
         res.render('on-air-display', { programList: results });
+    });
+});
+
+// Rute untuk Halaman Monitor TV On-Air Studio Interaktif (Isometric Pixel Art)
+app.get('/on-air-studio', (req, res) => {
+    db.query(ON_AIR_SCHEDULE_QUERY, (err, results) => {
+        if (err) {
+            console.error("Gagal mengambil data on-air studio:", err);
+            results = [];
+        }
+        
+        res.render('on-air-studio', { programList: results });
+    });
+});
+
+// API Live State untuk sinkronisasi real-time Monitor TV Studio Interaktif
+app.get('/api/studio-live-state', (req, res) => {
+    db.query(ON_AIR_SCHEDULE_QUERY, (err, programList) => {
+        if (err) {
+            console.error("Gagal mengambil live state studio:", err);
+            return res.status(500).json({ success: false, programList: [], latestFeedback: null });
+        }
+
+        const feedbackQuery = 'SELECT id, nama, instansi, rating, saran FROM feedbacks ORDER BY id DESC LIMIT 1';
+        db.query(feedbackQuery, (fbErr, fbRows) => {
+            const latestFeedback = (!fbErr && fbRows && fbRows.length > 0) ? fbRows[0] : null;
+            res.json({
+                success: true,
+                programList: programList || [],
+                latestFeedback,
+                serverTime: new Date().toISOString()
+            });
+        });
     });
 });
 

@@ -114,8 +114,8 @@
                     <span id="studio-fallback-logo" class="font-pixel text-emerald-400 text-sm tracking-wider" style="display:none;">JB RADIO</span>
                 </div>
                 <div class="hidden sm:block leading-tight">
-                    <div class="font-pixel text-[11px] text-emerald-400 tracking-wider">JB RADIO STUDIO</div>
-                    <div class="text-[11px] text-amber-300/90 font-semibold">Halo Sobat Belajar!</div>
+                    <div class="font-pixel text-[11px] text-emerald-400 tracking-wider">JB RADIO</div>
+                    <div class="text-[11px] text-amber-300/90 font-semibold">Generasi Cerdas Masa Depan</div>
                 </div>
             </div>
 
@@ -271,7 +271,7 @@
         </span>
         <div class="overflow-hidden w-full">
             <p id="marquee-text" class="marquee-track text-slate-200 text-xs font-medium">
-                Halo Sobat Belajar! &bull; Selamat datang di Studio JB Radio Balai Tekkomdik DIY &bull; Tetap mengudara dengan kualitas HD jernih &bull; Kirimkan sapaan, request lagu, dan ulasan kunjungan melalui aplikasi JB Radio! &bull; Halo Sobat Belajar, semangat berkarya setiap hari!
+                JB Radio &bull; Generasi Cerdas Masa Depan &bull; Halo Sobat Belajar! Selamat datang di Studio JB Radio Balai Tekkomdik DIY &bull; Tetap mengudara dengan kualitas HD jernih &bull; Kirimkan sapaan, request lagu, dan ulasan kunjungan melalui aplikasi JB Radio!
             </p>
         </div>
     </footer>
@@ -331,15 +331,15 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
             const scheduleVisible = !document.getElementById('schedule-hud').classList.contains('hud-hidden');
-            const usableW = scheduleVisible && W > 1024 ? W - 305 : W;
-            const scaleByW = usableW / 17.5;
-            const scaleByH = (H - 125) / 12.2;
-            TILE_W = Math.max(32, Math.min(64, Math.floor(Math.min(scaleByW, scaleByH))));
+            const usableW = scheduleVisible && W > 1024 ? W - 295 : W;
+            const scaleByW = usableW / 13.6;
+            const scaleByH = (H - 96) / 9.8;
+            TILE_W = Math.max(40, Math.min(86, Math.floor(Math.min(scaleByW, scaleByH))));
             TILE_H = Math.floor(TILE_W / 2);
 
-            // Grid spans gx: 0..14, gy: 0..10.2 (including outer viewing corridor in front of studio glass)
-            ORIGIN_X = Math.floor((usableW * 0.5) - (1.8 * TILE_W * 0.5));
-            ORIGIN_Y = Math.floor(H * 0.5 - (10.2 * TILE_H * 0.5) + 12);
+            // Center larger isometric studio nicely in usable viewport area
+            ORIGIN_X = Math.floor((usableW * 0.51) - (1.4 * TILE_W * 0.5));
+            ORIGIN_Y = Math.floor(H * 0.5 - (9.6 * TILE_H * 0.5) + 4);
         }
 
         window.addEventListener('resize', resizeCanvas);
@@ -671,61 +671,50 @@
                         this.walkPhase += dt * 11;
                     }
                 } else if (this.role === 'staff' && this.homeDesk && this.state !== 'walking') {
-                    // Varied, lively staff routines!
+                    // Calm, natural staff routines (at most 1 staff walking at a time!)
                     this.staffTimer -= dt;
                     if (this.staffTimer <= 0) {
-                        this.staffTimer = 7 + Math.random() * 9;
+                        this.staffTimer = 22 + Math.random() * 20;
                         if (this.targetKey === this.homeDesk) {
+                            const anotherStaffAway = characters.some(
+                                other => other.role === 'staff' && other.id !== this.id && other.targetKey !== other.homeDesk
+                            );
                             const roll = Math.random();
-                            if (roll < 0.24) {
-                                // Walk to coffee corner!
-                                this.say('☕ Ambil kopi dulu...', 3.2);
+                            if (!anotherStaffAway && roll < 0.14) {
+                                this.say('☕ Ambil kopi dulu', 3.5);
                                 this.walkTo('coffee_corner', () => {
                                     this.holdingCoffee = true;
-                                    this.say('☕ Segar! Lanjut kerja', 3.2);
+                                    this.say('☕ Lanjut kerja', 3.2);
                                     setTimeout(() => {
                                         if (characters.includes(this)) {
                                             this.walkTo(this.homeDesk, () => {
                                                 this.holdingCoffee = false;
                                             });
                                         }
-                                    }, 2800);
+                                    }, 3800);
                                 });
-                            } else if (roll < 0.46) {
-                                // Peek through studio glass!
-                                this.say('👀 Pantau studio dulu', 3.2);
+                            } else if (!anotherStaffAway && roll < 0.28) {
+                                this.say('👀 Pantau studio', 3.5);
                                 this.walkTo('glass_peek', () => {
-                                    this.say(state.isOnAir ? '👍 Siaran lancar jaya!' : '🎧 Studio standby', 3.5);
+                                    this.say(state.isOnAir ? '👍 Siaran lancar!' : '🎧 Studio standby', 3.5);
                                     setTimeout(() => {
                                         if (characters.includes(this)) this.walkTo(this.homeDesk);
-                                    }, 3200);
+                                    }, 4000);
                                 });
-                            } else if (roll < 0.66) {
-                                // Check server & audio rack
-                                this.say('🔧 Cek rak server', 3.2);
+                            } else if (!anotherStaffAway && roll < 0.40) {
+                                this.say('🔧 Cek rak server', 3.5);
                                 this.walkTo('server_rack', () => {
-                                    this.say('📡 Sinyal HD stabil!', 3.2);
+                                    this.say('📡 Sinyal HD stabil', 3.5);
                                     setTimeout(() => {
                                         if (characters.includes(this)) this.walkTo(this.homeDesk);
-                                    }, 2800);
-                                });
-                            } else if (roll < 0.82) {
-                                // Check right glass monitoring partition
-                                this.say('📋 Cek monitor kanan', 3.2);
-                                this.walkTo('right_monitor', () => {
-                                    this.say('✅ Semua terpantau OK', 3.2);
-                                    setTimeout(() => {
-                                        if (characters.includes(this)) this.walkTo(this.homeDesk);
-                                    }, 2600);
+                                    }, 3600);
                                 });
                             } else {
-                                // Say something lively at desk
                                 const deskLines = [
                                     '🎧 Audio jernih!',
-                                    '📋 Update jadwal DB',
-                                    '💻 Cek streaming HD',
-                                    '✨ Halo Sobat Belajar!',
-                                    '📊 Traffic pendengar naik!'
+                                    '📋 Jadwal sinkron',
+                                    '💻 Stream HD aman',
+                                    '✨ Generasi Cerdas!'
                                 ];
                                 this.say(deskLines[Math.floor(Math.random() * deskLines.length)], 3.8);
                             }
@@ -752,10 +741,11 @@
                     homeDesk: s.desk,
                     facing: wp.sitDir,
                     initialState: 'sitting',
+                    speed: 1.55,
                     style: s.style
                 });
-                // Stagger initial timers so staff move at different times
-                c.staffTimer = 2 + idx * 3.5;
+                // Stagger calmly so only 1 staff moves occasionally
+                c.staffTimer = 12 + idx * 14;
                 characters.push(c);
             });
         }
@@ -1014,16 +1004,16 @@
             ctx.fillText('JB RADIO', 0, 0);
             ctx.restore();
 
-            // Tagline: HALO SOBAT BELAJAR!
+            // Tagline: GENERASI CERDAS MASA DEPAN
             const subCenter = iso(x + w / 2, y, z + h * 0.27);
             ctx.save();
             ctx.translate(subCenter.x, subCenter.y);
             ctx.transform(1, 0.5, 0, 1, 0, 0);
-            ctx.font = `700 ${Math.max(7, Math.floor(TILE_W * 0.14))}px Inter, sans-serif`;
+            ctx.font = `700 ${Math.max(7, Math.floor(TILE_W * 0.115))}px Inter, sans-serif`;
             ctx.fillStyle = '#fde047';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('HALO SOBAT BELAJAR!', 0, 0);
+            ctx.fillText('GENERASI CERDAS MASA DEPAN', 0, 0);
             ctx.restore();
         }
 

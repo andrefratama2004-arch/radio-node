@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JB Radio - Interactive Virtual Studio Monitor</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
@@ -166,8 +167,8 @@
         <span id="toast-text">Halo Sobat Belajar! Memuat studio...</span>
     </div>
 
-    <!-- PRESENTATION DEMO DOCK (Top Center below Header - Never overlaps bottom-left card!) -->
-    <div id="demo-dock" class="dock-hidden fixed top-20 left-3 z-40 glass-hud rounded-2xl p-3 border border-indigo-500/40 max-w-[440px]">
+    <!-- PRESENTATION DEMO DOCK (Top Center below Header - Never overlaps QR or bottom-left card!) -->
+    <div id="demo-dock" class="dock-hidden fixed top-20 left-1/2 -translate-x-1/2 z-40 glass-hud rounded-2xl p-3 border border-indigo-500/40 max-w-[460px]">
         <div class="flex items-center justify-between gap-4 mb-2 px-1">
             <div class="flex items-center gap-2">
                 <span class="font-pixel text-[10px] text-indigo-300">SIMULASI PRESENTASI</span>
@@ -205,6 +206,18 @@
             </button>
         </div>
     </div>
+
+    <!-- TOP-LEFT FLOATING QR CARD: SCAN ULASAN KUNJUNGAN (Real-Time Character Trigger!) -->
+    <aside class="fixed left-3 top-20 z-30 glass-hud rounded-2xl p-3 flex items-center gap-3 pointer-events-auto max-w-[235px] border border-emerald-500/30">
+        <div class="bg-white p-1.5 rounded-xl shrink-0 shadow-md">
+            <div id="qr-kunjungan" class="w-[68px] h-[68px] flex items-center justify-center"></div>
+        </div>
+        <div class="min-w-0 leading-tight">
+            <div class="font-pixel text-[9px] text-emerald-400 tracking-wider">SCAN ULASAN</div>
+            <div class="text-[11px] font-bold text-white mt-1 leading-snug">Beri Ulasan Kunjungan</div>
+            <div class="text-[10px] text-slate-400 mt-0.5 leading-snug">Karaktermu muncul live di depan kaca!</div>
+        </div>
+    </aside>
 
     <!-- BOTTOM-LEFT FLOATING HUD: SEDANG MENGUDARA -->
     <aside class="fixed left-3 bottom-14 z-30 w-[310px] sm:w-[345px] glass-hud-emerald rounded-2xl p-4 pointer-events-auto">
@@ -331,15 +344,15 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
             const scheduleVisible = !document.getElementById('schedule-hud').classList.contains('hud-hidden');
-            const usableW = scheduleVisible && W > 1024 ? W - 295 : W;
-            const scaleByW = usableW / 13.6;
-            const scaleByH = (H - 96) / 9.8;
-            TILE_W = Math.max(40, Math.min(86, Math.floor(Math.min(scaleByW, scaleByH))));
+            const usableW = scheduleVisible && W > 1024 ? W - 290 : W;
+            const scaleByW = usableW / 11.7;
+            const scaleByH = (H - 82) / 8.5;
+            TILE_W = Math.max(44, Math.min(98, Math.floor(Math.min(scaleByW, scaleByH))));
             TILE_H = Math.floor(TILE_W / 2);
 
-            // Center larger isometric studio nicely in usable viewport area
-            ORIGIN_X = Math.floor((usableW * 0.51) - (1.4 * TILE_W * 0.5));
-            ORIGIN_Y = Math.floor(H * 0.5 - (9.6 * TILE_H * 0.5) + 4);
+            // Position larger isometric studio cleanly in open center space without touching HUD cards
+            ORIGIN_X = Math.floor((usableW * 0.545) - (1.25 * TILE_W * 0.5));
+            ORIGIN_Y = Math.floor(H * 0.495 - (9.3 * TILE_H * 0.5));
         }
 
         window.addEventListener('resize', resizeCanvas);
@@ -824,6 +837,39 @@
                 iso(1.6, 5.9, 0.02)
             ], 'rgba(15, 23, 42, 0.5)', 'rgba(16, 185, 129, 0.35)', 1.5);
 
+            // Soft Studio Spotlight & ON AIR Red Floor Glow when live!
+            if (state.isOnAir) {
+                const spot = iso(3.4, 2.7, 0.03);
+                const spotGrad = ctx.createRadialGradient(spot.x, spot.y, 4, spot.x, spot.y, TILE_W * 2.5);
+                spotGrad.addColorStop(0, 'rgba(52, 211, 153, 0.22)');
+                spotGrad.addColorStop(0.6, 'rgba(253, 224, 71, 0.08)');
+                spotGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = spotGrad;
+                ctx.beginPath();
+                ctx.ellipse(spot.x, spot.y, TILE_W * 2.4, TILE_H * 2.3, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Warm red reflection on floor below the ON AIR sign near inner door
+                const doorGlow = iso(6.9, 1.8, 0.03);
+                const redGrad = ctx.createRadialGradient(doorGlow.x, doorGlow.y, 2, doorGlow.x, doorGlow.y, TILE_W * 1.4);
+                redGrad.addColorStop(0, 'rgba(239, 68, 68, 0.28)');
+                redGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = redGrad;
+                ctx.beginPath();
+                ctx.ellipse(doorGlow.x, doorGlow.y, TILE_W * 1.35, TILE_H * 1.35, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Soft desk lamp glow in Control Room
+            const ctrlSpot = iso(9.7, 4.1, 0.03);
+            const ctrlGrad = ctx.createRadialGradient(ctrlSpot.x, ctrlSpot.y, 4, ctrlSpot.x, ctrlSpot.y, TILE_W * 2.4);
+            ctrlGrad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+            ctrlGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = ctrlGrad;
+            ctx.beginPath();
+            ctx.ellipse(ctrlSpot.x, ctrlSpot.y, TILE_W * 2.4, TILE_H * 2.0, 0, 0, Math.PI * 2);
+            ctx.fill();
+
             // Welcome mat at Main Entrance (Control Room back wall gx: 7.4..8.7, gy: 0)
             drawPoly([
                 iso(7.45, 0.08, 0.02),
@@ -867,14 +913,14 @@
                 ], i % 2 === 0 ? '#1e293b' : '#263248', 'rgba(16,185,129,0.22)', 1);
             }
 
-            // PROMINENT "JB RADIO" + "HALO SOBAT BELAJAR!" BACKDROP SIGN ON STUDIO BACK WALL!
-            drawStudioBackdropSign(1.0, 0.03, 1.15, 4.5, 1.55);
+            // PROMINENT "JB RADIO" + "GENERASI CERDAS MASA DEPAN" BACKDROP SIGN ON STUDIO BACK WALL!
+            drawStudioBackdropSign(0.75, 0.03, 1.1, 5.0, 1.6);
 
             // Window on Control Room Back Wall (shows Pagi/Sore/Malam sky!)
-            drawWallWindow(10.8, 0.01, 1.15, 2.3, 1.35, theme);
+            drawWallWindow(11.0, 0.01, 1.15, 2.2, 1.35, theme);
 
-            // Control Room "JB RADIO" Sign above Server Rack
-            drawWallSign(8.95, 0.03, 2.15, 1.6, 0.65, 'JB RADIO', '#38bdf8');
+            // Control Room "JB RADIO" Sign above Server Rack (wider frame so text is centered cleanly)
+            drawWallSign(8.85, 0.03, 2.12, 1.9, 0.68, 'JB RADIO', '#38bdf8');
 
             // Subtle Floor Labels
             drawFloorLabel(3.3, 7.2, 'RUANG SIARAN', 'rgba(52,211,153,0.6)');
@@ -997,7 +1043,7 @@
             ctx.save();
             ctx.translate(topCenter.x, topCenter.y);
             ctx.transform(1, 0.5, 0, 1, 0, 0);
-            ctx.font = `bold ${Math.max(11, Math.floor(TILE_W * 0.28))}px Silkscreen, monospace`;
+            ctx.font = `bold ${Math.max(11, Math.floor(TILE_W * 0.25))}px Silkscreen, monospace`;
             ctx.fillStyle = '#34d399';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -1009,7 +1055,7 @@
             ctx.save();
             ctx.translate(subCenter.x, subCenter.y);
             ctx.transform(1, 0.5, 0, 1, 0, 0);
-            ctx.font = `700 ${Math.max(7, Math.floor(TILE_W * 0.115))}px Inter, sans-serif`;
+            ctx.font = `700 ${Math.max(7, Math.floor(TILE_W * 0.102))}px Inter, sans-serif`;
             ctx.fillStyle = '#fde047';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -1029,7 +1075,7 @@
             ctx.save();
             ctx.translate(center.x, center.y);
             ctx.transform(1, 0.5, 0, 1, 0, 0);
-            ctx.font = `bold ${Math.max(7, Math.floor(TILE_W * 0.15))}px Silkscreen, monospace`;
+            ctx.font = `bold ${Math.max(7, Math.floor(TILE_W * 0.13))}px Silkscreen, monospace`;
             ctx.fillStyle = accent;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -1720,7 +1766,7 @@
                     : (isNext ? '<span class="px-1.5 py-0.5 rounded bg-sky-600/90 text-[9px] font-pixel text-white">NEXT</span>' : '');
 
                 return `
-                    <div class="p-2.5 rounded-xl border ${cardCls} transition-all duration-300">
+                    <div ${isActive ? 'id="active-schedule-card"' : ''} class="p-2.5 rounded-xl border ${cardCls} transition-all duration-300">
                         <div class="flex items-center justify-between gap-2 mb-1">
                             <span class="font-mono-num text-[11px] font-bold ${isActive ? 'text-emerald-300' : 'text-slate-400'}">
                                 #${idx + 1} &bull; ${escapeHtml(item.jam_tayang || '-')}
@@ -1736,6 +1782,12 @@
                     </div>
                 `;
             }).join('');
+
+            // Auto-scroll right schedule panel to the LIVE active show!
+            const activeCard = document.getElementById('active-schedule-card');
+            if (activeCard) {
+                activeCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
         }
 
         function escapeHtml(str) {
@@ -2003,12 +2055,37 @@
             requestAnimationFrame(animate);
         }
 
+        // Generate live QR Code pointing to /ulasan-kunjungan on current domain (Vercel / localhost)
+        function initFeedbackQR() {
+            const qrEl = document.getElementById('qr-kunjungan');
+            if (!qrEl) return;
+            const targetUrl = `${window.location.origin}/ulasan-kunjungan`;
+            qrEl.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(qrEl, {
+                    text: targetUrl,
+                    width: 68,
+                    height: 68,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                const img = document.createElement('img');
+                img.src = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(targetUrl)}`;
+                img.alt = 'QR Ulasan Kunjungan';
+                img.className = 'w-[68px] h-[68px]';
+                qrEl.appendChild(img);
+            }
+        }
+
         resizeCanvas();
+        initFeedbackQR();
         initControlRoomStaff();
         evaluateSchedule(false);
         updateClockAndCountdown();
         setInterval(updateClockAndCountdown, 1000);
-        setInterval(pollLiveState, 10000);
+        setInterval(pollLiveState, 5000);
         requestAnimationFrame(animate);
     })();
     </script>

@@ -167,6 +167,21 @@
         <span id="toast-text">Halo Sobat Belajar! Memuat studio...</span>
     </div>
 
+    <!-- WELCOME BANNER FOR VISIT MODE (Mode Kunjungan Rombongan) -->
+    <div id="kunjungan-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-30 glass-hud-emerald rounded-2xl px-5 py-2.5 border border-amber-400/50 shadow-2xl pointer-events-none text-center max-w-[460px]">
+        <div class="flex items-center justify-center gap-2">
+            <span class="text-base">🎉</span>
+            <span class="font-pixel text-[10px] text-amber-300 tracking-wider">SELAMAT DATANG ROMBONGAN</span>
+            <span class="text-base">🎉</span>
+        </div>
+        <div id="kunjungan-banner-name" class="text-sm sm:text-base font-extrabold text-white tracking-wide mt-0.5 truncate">
+            SMK Negeri 1 Blitar
+        </div>
+        <div class="text-[10px] text-emerald-300/90 font-medium">
+            Kunjungan Studio JB Radio &bull; Generasi Cerdas Masa Depan
+        </div>
+    </div>
+
     <!-- PRESENTATION DEMO DOCK (Top Center below Header - Never overlaps QR or bottom-left card!) -->
     <div id="demo-dock" class="dock-hidden fixed top-20 left-1/2 -translate-x-1/2 z-40 glass-hud rounded-2xl p-3 border border-indigo-500/40 max-w-[460px]">
         <div class="flex items-center justify-between gap-4 mb-2 px-1">
@@ -188,6 +203,9 @@
             </button>
             <button onclick="studioSim.demoVisitorFeedback()" class="px-2.5 py-1.5 rounded-xl bg-amber-600/90 hover:bg-amber-500 text-white text-[11px] font-semibold transition cursor-pointer">
                 👀 Tamu Kaca Luar
+            </button>
+            <button onclick="studioSim.demoToggleKunjungan()" class="px-2.5 py-1.5 rounded-xl bg-teal-600/90 hover:bg-teal-500 text-white text-[11px] font-semibold transition cursor-pointer">
+                🏫 Kunjungan Rombongan
             </button>
             <button onclick="studioSim.demoToggleOnAir()" class="px-2.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-[11px] font-semibold transition cursor-pointer">
                 🔴 On/Off Air
@@ -291,6 +309,7 @@
 
     <!-- INITIAL SERVER DATA -->
     <script id="initial-program-data" type="application/json"><%- JSON.stringify(programList || []) %></script>
+    <script id="initial-kunjungan-data" type="application/json"><%- JSON.stringify(typeof kunjunganMode !== 'undefined' && kunjunganMode ? kunjunganMode : { aktif: false, nama_instansi: '', jumlah_tamu: 5 }) %></script>
 
     <!-- ISOMETRIC PIXEL-ART ENGINE & LIVE SYNC CONTROLLER -->
     <script>
@@ -299,8 +318,10 @@
         // 1. STATE & DATA INITIALIZATION
         // =========================================================================
         let programList = [];
+        let initialKunjungan = { aktif: false, nama_instansi: '', jumlah_tamu: 5 };
         try {
             programList = JSON.parse(document.getElementById('initial-program-data').textContent || '[]');
+            initialKunjungan = JSON.parse(document.getElementById('initial-kunjungan-data').textContent || '{}');
         } catch (e) {
             programList = [];
         }
@@ -314,6 +335,8 @@
             demoMode: false,
             timeOverride: null,
             lastFeedbackId: null,
+            kunjunganMode: { aktif: false, nama_instansi: '', jumlah_tamu: 5 },
+            kunjunganSignature: '',
             innerDoorOpen: 0,
             mainDoorOpen: 0,
             particles: [],
@@ -547,8 +570,10 @@
 
             // Koridor luar di depan kaca pembatas studio (untuk tamu yang melihat dari luar!)
             outer_entry:     { x: 0.2,  y: 9.1 },
-            outer_view_1:    { x: 2.6,  y: 8.95, sitDir: 'up' },
-            outer_view_2:    { x: 4.3,  y: 8.95, sitDir: 'up' },
+            outer_view_1:    { x: 1.5,  y: 8.95, sitDir: 'up' },
+            outer_view_2:    { x: 2.8,  y: 8.95, sitDir: 'up' },
+            outer_view_3:    { x: 4.1,  y: 8.95, sitDir: 'up' },
+            outer_view_4:    { x: 5.3,  y: 8.95, sitDir: 'up' },
             outer_exit:      { x: 6.8,  y: 9.2 }
         };
 
@@ -683,6 +708,23 @@
                         this.y += (dy / dist) * step;
                         this.walkPhase += dt * 11;
                     }
+                } else if (this.role === 'kunjungan_group' && this.state !== 'walking') {
+                    // Cheerful occasional reactions from visiting school/institution group
+                    this.staffTimer -= dt;
+                    if (this.staffTimer <= 0) {
+                        this.staffTimer = 14 + Math.random() * 14;
+                        const inst = state.kunjunganMode.nama_instansi || 'Kunjungan';
+                        const lines = [
+                            '📸 Keren banget studionya!',
+                            '👋 Halo JB Radio!',
+                            `✨ Salam dari ${inst}!`,
+                            '🎙️ Seru lihat siaran langsung!',
+                            '🙌 Halo Sobat Belajar!'
+                        ];
+                        if (!characters.some(o => o.role === 'kunjungan_group' && o.id !== this.id && o.bubble)) {
+                            this.say(lines[Math.floor(Math.random() * lines.length)], 4.5);
+                        }
+                    }
                 } else if (this.role === 'staff' && this.homeDesk && this.state !== 'walking') {
                     // Calm, natural staff routines (at most 1 staff walking at a time!)
                     this.staffTimer -= dt;
@@ -763,9 +805,10 @@
             });
         }
 
-        // Occasional ambient passerby outside the front viewing glass looking into the radio studio!
+        // Occasional ambient passerby outside the front viewing glass (disabled while Kunjungan Group is active)
         let ambientViewerTimer = 14;
         function maybeSpawnOuterViewer(dt) {
+            if (state.kunjunganMode.aktif) return;
             ambientViewerTimer -= dt;
             if (ambientViewerTimer > 0) return;
             ambientViewerTimer = 22 + Math.random() * 18;
@@ -1477,29 +1520,79 @@
             ctx.textBaseline = 'middle';
             ctx.fillText(c.name, px, tagY + 0.5);
 
-            // Speech Bubble
+            // Speech Bubble (supports multi-line word wrapping so long feedback is never cut off!)
             if (c.bubble) {
-                const bubY = tagY - 22;
                 ctx.font = `600 ${Math.max(10, Math.floor(10.5 * scale))}px Inter, sans-serif`;
-                const bw = ctx.measureText(c.bubble).width + 16;
-                const bh = 22;
+                const maxLineW = Math.min(260, Math.max(175, W * 0.22));
+                const lines = wrapBubbleText(c.bubble, maxLineW, 3);
+                const lineH = Math.max(13, Math.floor(14 * scale));
+                const textW = Math.max(...lines.map(l => ctx.measureText(l).width));
+                const bw = textW + 18;
+                const bh = lines.length * lineH + 10;
+                const bubTopY = tagY - 14 - bh;
+
+                // Keep bubble inside canvas horizontal bounds
+                let bx = px - bw / 2;
+                if (bx < 12) bx = 12;
+                if (bx + bw > W - 12) bx = W - 12 - bw;
 
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-                roundRect(ctx, px - bw / 2, bubY - bh / 2, bw, bh, 8);
+                roundRect(ctx, bx, bubTopY, bw, bh, 9);
                 ctx.fill();
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.15)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
 
+                // Pointer triangle
+                const ptrX = Math.max(bx + 10, Math.min(bx + bw - 10, px));
                 ctx.beginPath();
-                ctx.moveTo(px - 4, bubY + bh / 2);
-                ctx.lineTo(px + 4, bubY + bh / 2);
-                ctx.lineTo(px, bubY + bh / 2 + 5);
+                ctx.moveTo(ptrX - 4, bubTopY + bh);
+                ctx.lineTo(ptrX + 4, bubTopY + bh);
+                ctx.lineTo(ptrX, bubTopY + bh + 5);
                 ctx.closePath();
                 ctx.fill();
 
                 ctx.fillStyle = '#0f172a';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(c.bubble, px, bubY + 0.5);
+                lines.forEach((line, idx) => {
+                    ctx.fillText(line, bx + bw / 2, bubTopY + 6 + lineH * (idx + 0.5));
+                });
             }
+        }
+
+        function wrapBubbleText(text, maxWidth, maxLines = 3) {
+            const words = String(text).trim().split(/\s+/);
+            const lines = [];
+            let current = '';
+
+            for (let i = 0; i < words.length; i++) {
+                const word = words[i];
+                const test = current ? `${current} ${word}` : word;
+                if (ctx.measureText(test).width <= maxWidth) {
+                    current = test;
+                } else {
+                    if (current) {
+                        lines.push(current);
+                        current = word;
+                    } else {
+                        // Very long single word fallback
+                        lines.push(word);
+                        current = '';
+                    }
+                    if (lines.length === maxLines - 1) {
+                        const rest = [current, ...words.slice(i + 1)].filter(Boolean).join(' ');
+                        let trimmed = rest;
+                        while (trimmed.length > 3 && ctx.measureText(trimmed + '…').width > maxWidth) {
+                            trimmed = trimmed.slice(0, -1);
+                        }
+                        lines.push(trimmed === rest ? rest : trimmed + '…');
+                        return lines;
+                    }
+                }
+            }
+            if (current) lines.push(current);
+            return lines.length ? lines : [text];
         }
 
         function spawnSoundParticle() {
@@ -1646,7 +1739,9 @@
             const spot = Math.random() > 0.5 ? 'outer_view_1' : 'outer_view_2';
             visitor.walkTo(spot, () => {
                 visitor.facing = 'up'; // Face the studio glass!
-                visitor.say(fb?.saran ? `${stars} ${fb.saran.slice(0, 26)}` : `${stars} Halo Sobat Belajar!`, 5.5);
+                const fullMsg = fb?.saran ? `${stars} ${fb.saran.trim()}` : `${stars} Halo Sobat Belajar!`;
+                const readDuration = Math.min(10, Math.max(6, fullMsg.length * 0.1));
+                visitor.say(fullMsg, readDuration);
                 setTimeout(() => {
                     if (characters.includes(visitor)) {
                         visitor.say('👋 Keren studionya!', 3);
@@ -1655,7 +1750,7 @@
                             if (i !== -1) characters.splice(i, 1);
                         });
                     }
-                }, 5800);
+                }, (readDuration + 0.5) * 1000);
             });
         }
 
@@ -1823,6 +1918,109 @@
             }
         }
 
+        // =========================================================================
+        // 8B. MODE KUNJUNGAN ROMBONGAN (CONTROLLED BY ADMIN OR DEMO)
+        // =========================================================================
+        const DEFAULT_MARQUEE = 'JB Radio \u2022 Generasi Cerdas Masa Depan \u2022 Halo Sobat Belajar! Selamat datang di Studio JB Radio Balai Tekkomdik DIY \u2022 Tetap mengudara dengan kualitas HD jernih \u2022 Kirimkan sapaan, request lagu, dan ulasan kunjungan melalui aplikasi JB Radio!';
+
+        function applyKunjunganMode(km, animate = true) {
+            const normalized = {
+                aktif: Boolean(km && km.aktif),
+                nama_instansi: (km && km.nama_instansi ? String(km.nama_instansi).trim() : ''),
+                jumlah_tamu: Math.max(3, Math.min(6, Number(km && km.jumlah_tamu) || 5))
+            };
+            const sig = `${normalized.aktif}|${normalized.nama_instansi}|${normalized.jumlah_tamu}`;
+            if (sig === state.kunjunganSignature) return;
+            state.kunjunganSignature = sig;
+            state.kunjunganMode = normalized;
+
+            const banner = document.getElementById('kunjungan-banner');
+            const bannerName = document.getElementById('kunjungan-banner-name');
+            const marqueeEl = document.getElementById('marquee-text');
+
+            // Remove or send out any existing kunjungan_group characters
+            const existingGroup = characters.filter(c => c.role === 'kunjungan_group');
+            if (!normalized.aktif) {
+                banner.classList.add('hidden');
+                marqueeEl.innerText = DEFAULT_MARQUEE;
+                existingGroup.forEach(g => {
+                    g.role = 'leaving';
+                    g.say('👋 Terima kasih JB Radio!', 3.5);
+                    const exitWp = g.x < 6.5 && g.y < 8 ? 'main_door_out' : 'outer_exit';
+                    g.walkTo(exitWp, () => {
+                        const i = characters.indexOf(g);
+                        if (i !== -1) characters.splice(i, 1);
+                    });
+                });
+                return;
+            }
+
+            // Activate Welcome Banner & Marquee Greeting!
+            const instansi = normalized.nama_instansi || 'Tamu Kunjungan';
+            bannerName.innerText = instansi;
+            banner.classList.remove('hidden');
+            marqueeEl.innerText = `🎉 SELAMAT DATANG ROMBONGAN ${instansi.toUpperCase()} DI STUDIO JB RADIO BALAI TEKKOMDIK DIY! \u2022 Generasi Cerdas Masa Depan \u2022 Halo Sobat Belajar!`;
+
+            // Clear old group instantly if instansi/count changed
+            existingGroup.forEach(g => {
+                const i = characters.indexOf(g);
+                if (i !== -1) characters.splice(i, 1);
+            });
+
+            // Uniform shirt color derived from institution name so they look like a cohesive school group!
+            const groupColor = SHIRT_COLORS[hashString(instansi) % SHIRT_COLORS.length];
+            const shortTag = instansi.length > 14 ? instansi.slice(0, 13) + '…' : instansi;
+
+            // Seat plan: up to 4 outside viewing glass + up to 2 inside waiting chairs
+            const spots = [
+                { key: 'outer_view_1', label: shortTag, inside: false },
+                { key: 'outer_view_2', label: shortTag, inside: false },
+                { key: 'wait_seat_1',  label: 'Pendamping', inside: true },
+                { key: 'outer_view_3', label: shortTag, inside: false },
+                { key: 'wait_seat_2',  label: 'Perwakilan', inside: true },
+                { key: 'outer_view_4', label: shortTag, inside: false }
+            ].slice(0, normalized.jumlah_tamu);
+
+            spots.forEach((sp, idx) => {
+                const wp = WAYPOINTS[sp.key];
+                const startPos = sp.inside ? WAYPOINTS.main_door_out : WAYPOINTS.outer_entry;
+                const guest = new StudioCharacter({
+                    name: sp.label,
+                    role: 'kunjungan_group',
+                    x: animate ? startPos.x : wp.x,
+                    y: animate ? startPos.y : wp.y,
+                    targetKey: sp.key,
+                    facing: wp.sitDir,
+                    speed: 1.75,
+                    initialState: animate ? 'walking' : (sp.inside ? 'sitting' : 'idle'),
+                    style: {
+                        shirt: groupColor,
+                        hair: HAIR_COLORS[(idx + hashString(instansi)) % HAIR_COLORS.length],
+                        skin: SKIN_COLORS[(idx + 1) % SKIN_COLORS.length],
+                        pants: '#1e293b'
+                    }
+                });
+                guest.staffTimer = 5 + idx * 5;
+                characters.push(guest);
+
+                if (animate) {
+                    setTimeout(() => {
+                        if (!characters.includes(guest)) return;
+                        guest.walkTo(sp.key, () => {
+                            if (idx === 0) guest.say(`🎉 Halo JB Radio dari ${instansi}!`, 5.5);
+                            if (idx === 2) guest.say('📸 Seru lihat studio langsung!', 5);
+                        });
+                    }, idx * 450);
+                }
+            });
+
+            // Main host greets the visiting group!
+            const mainHost = characters.find(c => c.role === 'host');
+            if (mainHost) {
+                mainHost.say(`🎙️ Selamat datang rombongan ${instansi}!`, 6);
+            }
+        }
+
         async function pollLiveState() {
             try {
                 const res = await fetch('/api/studio-live-state', { cache: 'no-store' });
@@ -1833,6 +2031,10 @@
                 if (Array.isArray(data.programList)) {
                     programList = data.programList;
                     evaluateSchedule(true);
+                }
+
+                if (!state.demoMode && data.kunjunganMode) {
+                    applyKunjunganMode(data.kunjunganMode, true);
                 }
 
                 if (data.latestFeedback && data.latestFeedback.id) {
@@ -1960,8 +2162,23 @@
                     nama: 'Siswa SMK DIY',
                     instansi: 'Kunjungan Industri',
                     rating: 5,
-                    saran: 'Halo Sobat Belajar! Keren!'
+                    saran: 'Halo Sobat Belajar! Studionya keren banget, penyiarnya ramah dan interaktif!'
                 }, true);
+            },
+
+            demoToggleKunjungan() {
+                state.demoMode = true;
+                document.getElementById('demo-mode-badge').classList.remove('hidden');
+                const nextActive = !state.kunjunganMode.aktif;
+                applyKunjunganMode({
+                    aktif: nextActive,
+                    nama_instansi: 'SMK Negeri 1 Blitar',
+                    jumlah_tamu: 5
+                }, true);
+                showToast(
+                    nextActive ? '🏫' : '🔁',
+                    nextActive ? 'Mode Kunjungan SMK Negeri 1 Blitar diaktifkan!' : 'Mode Kunjungan dimatikan'
+                );
             },
 
             demoToggleOnAir() {
@@ -1986,7 +2203,9 @@
                 for (let i = characters.length - 1; i >= 0; i--) {
                     if (characters[i].role !== 'staff') characters.splice(i, 1);
                 }
+                state.kunjunganSignature = '';
                 evaluateSchedule(false);
+                pollLiveState();
                 updateClockAndCountdown();
                 showToast('🔁', 'Kembali ke sinkronisasi data real-time database');
             }
@@ -2083,6 +2302,7 @@
         initFeedbackQR();
         initControlRoomStaff();
         evaluateSchedule(false);
+        applyKunjunganMode(initialKunjungan, false);
         updateClockAndCountdown();
         setInterval(updateClockAndCountdown, 1000);
         setInterval(pollLiveState, 5000);

@@ -440,6 +440,41 @@ app.get('/on-air-display', (req, res) => {
     });
 });
 
+// Helper Mode Kunjungan Monitor TV (tersimpan di database agar sinkron di Vercel)
+let kunjunganTableReady = false;
+function ensureKunjunganTable(cb) {
+    if (kunjunganTableReady) return cb();
+    const createSql = `
+        CREATE TABLE IF NOT EXISTS studio_kunjungan_mode (
+            id INT PRIMARY KEY,
+            aktif TINYINT(1) DEFAULT 0,
+            nama_instansi VARCHAR(150) DEFAULT '',
+            jumlah_tamu INT DEFAULT 5,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+    `;
+    db.query(createSql, (err) => {
+        if (!err) kunjunganTableReady = true;
+        cb(err);
+    });
+}
+
+function getKunjunganMode(cb) {
+    ensureKunjunganTable((err) => {
+        if (err) return cb({ aktif: false, nama_instansi: '', jumlah_tamu: 5 });
+        db.query('SELECT aktif, nama_instansi, jumlah_tamu FROM studio_kunjungan_mode WHERE id = 1', (qErr, rows) => {
+            if (qErr || !rows || rows.length === 0) {
+                return cb({ aktif: false, nama_instansi: '', jumlah_tamu: 5 });
+            }
+            cb({
+                aktif: Boolean(rows[0].aktif),
+                nama_instansi: (rows[0].nama_instansi || '').trim(),
+                jumlah_tamu: Number(rows[0].jumlah_tamu) || 5
+            });
+        });
+    });
+}
+
 // Rute untuk Halaman Monitor TV On-Air Studio Interaktif (Isometric Pixel Art)
 app.get('/on-air-studio', (req, res) => {
     db.query(ON_AIR_SCHEDULE_QUERY, (err, results) => {
@@ -447,8 +482,9 @@ app.get('/on-air-studio', (req, res) => {
             console.error("Gagal mengambil data on-air studio:", err);
             results = [];
         }
-        
-        res.render('on-air-studio', { programList: results });
+        getKunjunganMode((kunjunganMode) => {
+            res.render('on-air-studio', { programList: results, kunjunganMode });
+        });
     });
 });
 
@@ -457,17 +493,53 @@ app.get('/api/studio-live-state', (req, res) => {
     db.query(ON_AIR_SCHEDULE_QUERY, (err, programList) => {
         if (err) {
             console.error("Gagal mengambil live state studio:", err);
-            return res.status(500).json({ success: false, programList: [], latestFeedback: null });
+            return res.status(500).json({ success: false, programList: [], latestFeedback: null, kunjunganMode: { aktif: false, nama_instansi: '', jumlah_tamu: 5 } });
         }
 
         const feedbackQuery = 'SELECT id, nama, instansi, rating, saran FROM feedbacks ORDER BY id DESC LIMIT 1';
         db.query(feedbackQuery, (fbErr, fbRows) => {
             const latestFeedback = (!fbErr && fbRows && fbRows.length > 0) ? fbRows[0] : null;
+            getKunjunganMode((kunjunganMode) => {
+                res.json({
+                    success: true,
+                    programList: programList || [],
+                    latestFeedback,
+                    kunjunganMode,
+                    serverTime: new Date().toISOString()
+                });
+            });
+        });
+    });
+});
+
+// API Admin untuk Mengaktifkan / Mematikan Mode Kunjungan di Monitor TV
+app.post('/api/admin/kunjungan-mode', requireWebAdmin, (req, res) => {
+    const aktif = req.body.aktif ? 1 : 0;
+    const namaInstansi = String(req.body.nama_instansi || '').trim().slice(0, 120);
+    const jumlahTamu = Math.max(3, Math.min(6, Number(req.body.jumlah_tamu) || 5));
+
+    if (aktif && !namaInstansi) {
+        return res.status(400).json({ success: false, message: 'Nama instansi/sekolah wajib diisi saat mengaktifkan Mode Kunjungan.' });
+    }
+
+    ensureKunjunganTable((err) => {
+        if (err) {
+            console.error('Gagal menyiapkan tabel kunjungan mode:', err);
+            return res.status(500).json({ success: false, message: 'Gagal menyimpan pengaturan kunjungan.' });
+        }
+        const upsertSql = `
+            INSERT INTO studio_kunjungan_mode (id, aktif, nama_instansi, jumlah_tamu)
+            VALUES (1, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE aktif = VALUES(aktif), nama_instansi = VALUES(nama_instansi), jumlah_tamu = VALUES(jumlah_tamu)
+        `;
+        db.query(upsertSql, [aktif, namaInstansi, jumlahTamu], (uErr) => {
+            if (uErr) {
+                console.error('Gagal update kunjungan mode:', uErr);
+                return res.status(500).json({ success: false, message: 'Gagal memperbarui Mode Kunjungan.' });
+            }
             res.json({
                 success: true,
-                programList: programList || [],
-                latestFeedback,
-                serverTime: new Date().toISOString()
+                kunjunganMode: { aktif: Boolean(aktif), nama_instansi: namaInstansi, jumlah_tamu: jumlahTamu }
             });
         });
     });
@@ -581,12 +653,15 @@ app.get('/admin', requireWebAdmin, (req, res) => {
             db.query("SELECT COUNT(*) AS onair FROM riwayat_siaran WHERE status_kehadiran = 'On Air'", (errOn, resOn) => {
                 const totalOnAir = errOn ? 0 : resOn[0].onair;
                 db.query("SELECT id, TRIM(nama) AS nama, TRIM(REPLACE(REPLACE(IFNULL(universitas, ''), '\r', ''), '\n', '')) AS universitas, role FROM pengguna WHERE role = 'user' ORDER BY id DESC LIMIT 6", (err3, result3) => {
-                    res.render('dashboard', {
-                        total: totalPenyiar,
-                        kampus: totalKampus,
-                        onAirCount: totalOnAir,
-                        penyiarTerbaru: err3 ? [] : result3,
-                        adminUser: req.webUser,
+                    getKunjunganMode((kunjunganMode) => {
+                        res.render('dashboard', {
+                            total: totalPenyiar,
+                            kampus: totalKampus,
+                            onAirCount: totalOnAir,
+                            penyiarTerbaru: err3 ? [] : result3,
+                            kunjunganMode,
+                            adminUser: req.webUser,
+                        });
                     });
                 });
             });

@@ -50,6 +50,116 @@
             </div>
         </div>
 
+        <!-- KONTROL MODE KUNJUNGAN MONITOR TV -->
+        <div class="panel-card" style="margin-bottom: 24px;">
+            <div class="panel-card-head">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <h2><i class="bi bi-tv" style="color: #10b981; margin-right: 6px;"></i>Mode Kunjungan Monitor TV</h2>
+                    <span id="kunjungan-status-pill" class="pill" style="<%= (typeof kunjunganMode !== 'undefined' && kunjunganMode && kunjunganMode.aktif) ? 'background:#dcfce7;color:#15803d;border:1px solid #86efac;' : 'background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;' %>">
+                        <%= (typeof kunjunganMode !== 'undefined' && kunjunganMode && kunjunganMode.aktif) ? ('AKTIF: ' + kunjunganMode.nama_instansi) : 'NONAKTIF (Mode Normal)' %>
+                    </span>
+                </div>
+                <a href="/on-air-studio" target="_blank" rel="noopener" class="btn-outline">
+                    <i class="bi bi-box-arrow-up-right"></i> Buka Monitor Interaktif
+                </a>
+            </div>
+            <div style="padding: 18px 22px 22px;">
+                <p style="margin: 0 0 14px; font-size: 13.5px; color: #64748b;">
+                    Aktifkan saat ada rombongan tamu/sekolah berkunjung agar layar TV menampilkan <strong>banner sambutan</strong> dan meramaikan karakter rombongan di studio secara real-time.
+                </p>
+                <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+                    <div style="flex: 1 1 260px;">
+                        <label for="input-kunjungan-instansi" style="display:block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px;">
+                            Nama Sekolah / Instansi Kunjungan
+                        </label>
+                        <input
+                            id="input-kunjungan-instansi"
+                            type="text"
+                            placeholder="Contoh: SMK Negeri 1 Blitar"
+                            value="<%= (typeof kunjunganMode !== 'undefined' && kunjunganMode && kunjunganMode.nama_instansi) ? kunjunganMode.nama_instansi : '' %>"
+                            style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 14px; font-family: inherit; outline: none;"
+                        />
+                    </div>
+                    <div style="flex: 0 1 190px;">
+                        <label for="input-kunjungan-jumlah" style="display:block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px;">
+                            Suasana Keramaian
+                        </label>
+                        <select
+                            id="input-kunjungan-jumlah"
+                            style="width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 14px; font-family: inherit; background: #fff;"
+                        >
+                            <% const jml = (typeof kunjunganMode !== 'undefined' && kunjunganMode && kunjunganMode.jumlah_tamu) ? kunjunganMode.jumlah_tamu : 5; %>
+                            <option value="3" <%= jml === 3 ? 'selected' : '' %>>Sedang (3 Tamu)</option>
+                            <option value="5" <%= jml === 5 ? 'selected' : '' %>>Ramai (5 Tamu)</option>
+                            <option value="6" <%= jml === 6 ? 'selected' : '' %>>Sangat Ramai (6 Tamu)</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" onclick="saveKunjunganMode(true)" class="btn-emerald" style="cursor: pointer; border: none;">
+                            <i class="bi bi-stars"></i> Aktifkan Kunjungan
+                        </button>
+                        <button type="button" onclick="saveKunjunganMode(false)" class="btn-outline" style="cursor: pointer; color: #dc2626; border-color: #fecaca; background: #fef2f2;">
+                            <i class="bi bi-stop-circle"></i> Matikan
+                        </button>
+                    </div>
+                </div>
+                <div id="kunjungan-feedback-msg" style="margin-top: 10px; font-size: 13px; font-weight: 600; display: none;"></div>
+            </div>
+        </div>
+
+        <script>
+            async function saveKunjunganMode(aktif) {
+                const instansiEl = document.getElementById('input-kunjungan-instansi');
+                const jumlahEl = document.getElementById('input-kunjungan-jumlah');
+                const msgEl = document.getElementById('kunjungan-feedback-msg');
+                const pillEl = document.getElementById('kunjungan-status-pill');
+
+                const nama_instansi = (instansiEl.value || '').trim();
+                const jumlah_tamu = Number(jumlahEl.value) || 5;
+
+                if (aktif && !nama_instansi) {
+                    msgEl.style.display = 'block';
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = '⚠️ Isi dulu nama sekolah / instansi kunjungan sebelum mengaktifkan.';
+                    instansiEl.focus();
+                    return;
+                }
+
+                try {
+                    const res = await fetch('/api/admin/kunjungan-mode', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ aktif, nama_instansi, jumlah_tamu })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.message || 'Gagal memperbarui Mode Kunjungan.');
+                    }
+
+                    msgEl.style.display = 'block';
+                    if (aktif) {
+                        msgEl.style.color = '#059669';
+                        msgEl.textContent = `✅ Mode Kunjungan "${nama_instansi}" aktif! Monitor TV otomatis menyambut dalam beberapa detik.`;
+                        pillEl.textContent = `AKTIF: ${nama_instansi}`;
+                        pillEl.style.background = '#dcfce7';
+                        pillEl.style.color = '#15803d';
+                        pillEl.style.border = '1px solid #86efac';
+                    } else {
+                        msgEl.style.color = '#475569';
+                        msgEl.textContent = '✅ Mode Kunjungan dimatikan. Monitor TV kembali ke suasana normal.';
+                        pillEl.textContent = 'NONAKTIF (Mode Normal)';
+                        pillEl.style.background = '#f1f5f9';
+                        pillEl.style.color = '#64748b';
+                        pillEl.style.border = '1px solid #cbd5e1';
+                    }
+                } catch (err) {
+                    msgEl.style.display = 'block';
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = '❌ ' + err.message;
+                }
+            }
+        </script>
+
         <div class="panel-card">
             <div class="panel-card-head">
                 <h2>Penyiar Terbaru</h2>

@@ -105,78 +105,62 @@
     <!-- FULL-SCREEN ISOMETRIC PIXEL-ART STUDIO CANVAS -->
     <canvas id="studio-canvas"></canvas>
 
-    <!-- TOP HUD HEADER -->
+    <!-- TOP HUD HEADER (Ultra-Clean Minimalist Broadcast Bar) -->
     <header class="fixed top-3 left-3 right-3 z-30 flex items-center justify-between gap-3 pointer-events-none">
         <!-- Brand & Live Status -->
         <div class="glass-hud rounded-2xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
             <div class="flex items-center gap-2.5">
-                <div class="bg-slate-900/90 border border-emerald-500/40 px-2.5 py-1 rounded-xl flex items-center">
-                    <img src="/images/jbradio-logo.png" alt="JB Radio" class="h-7 object-contain" onerror="this.style.display='none'; document.getElementById('studio-fallback-logo').style.display='block';">
-                    <span id="studio-fallback-logo" class="font-pixel text-emerald-400 text-sm tracking-wider" style="display:none;">JB RADIO</span>
-                </div>
+                <img src="/images/jbradio-logo.png" alt="JB Radio" class="h-7 object-contain" onerror="this.style.display='none'; document.getElementById('studio-fallback-logo').style.display='block';">
+                <span id="studio-fallback-logo" class="font-pixel text-emerald-400 text-sm tracking-wider" style="display:none;">JB RADIO</span>
                 <div class="hidden sm:block leading-tight">
-                    <div class="font-pixel text-[11px] text-emerald-400 tracking-wider">JB RADIO</div>
-                    <div class="text-[11px] text-amber-300/90 font-semibold">Generasi Cerdas Masa Depan</div>
+                    <div class="font-pixel text-[10px] text-emerald-400 tracking-wider">JB RADIO</div>
+                    <div class="text-[10px] text-slate-400 font-medium">Generasi Cerdas Masa Depan</div>
                 </div>
             </div>
 
-            <div class="h-7 w-px bg-slate-700/70"></div>
+            <div class="h-6 w-px bg-slate-700/60"></div>
 
             <!-- Live / Off-Air Pill -->
-            <div id="header-status-pill" class="flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/90 border border-red-400/50 text-white text-xs font-bold shadow-lg shadow-red-900/40">
-                <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
-                <span id="header-status-text" class="font-pixel text-[10px] tracking-wider">ON AIR</span>
-            </div>
-
-            <!-- Time of Day Pill -->
-            <div id="tod-pill" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700/80 text-[11px] text-slate-300 font-medium">
-                <span id="tod-icon">☀️</span>
-                <span id="tod-label">Siang</span>
+            <div id="header-status-pill" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-600/90 border border-red-400/50 text-white text-xs font-bold shadow-lg shadow-red-900/40">
+                <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+                <span id="header-status-text" class="font-pixel text-[9px] tracking-wider">ON AIR</span>
             </div>
         </div>
 
-        <!-- Right Controls & Clock -->
+        <!-- MINIMALIST INTEGRATED WELCOME RIBBON (Mode Kunjungan) -->
+        <div id="kunjungan-banner" class="hidden pointer-events-none px-5 py-1.5 rounded-full bg-slate-950/75 backdrop-blur-md border border-emerald-400/40 shadow-lg flex items-center gap-2.5 max-w-[440px]">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <span class="text-[10px] uppercase tracking-[0.16em] text-emerald-300 font-semibold shrink-0">Welcome</span>
+            <span class="h-3.5 w-px bg-slate-700 shrink-0"></span>
+            <span id="kunjungan-banner-name" class="text-xs sm:text-sm font-bold text-white tracking-wide truncate">
+                SMK Negeri 1 Blitar
+            </span>
+        </div>
+
+        <!-- Right Clock & Compact Minimalist Action Icons -->
         <div class="glass-hud rounded-2xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto">
-            <div class="text-right pr-1">
-                <div id="live-clock" class="font-mono-num text-xl md:text-2xl font-extrabold text-emerald-400 leading-none tracking-tight">00:00:00</div>
-                <div id="live-date" class="text-[10px] text-slate-400 font-medium mt-0.5">WIB &bull; Balai Tekkomdik DIY</div>
-            </div>
+            <div id="live-clock" class="font-mono-num text-lg md:text-xl font-extrabold text-emerald-400 leading-none tracking-tight pr-0.5">00:00:00</div>
 
-            <div class="h-7 w-px bg-slate-700/70"></div>
+            <div class="h-6 w-px bg-slate-700/60"></div>
 
-            <a href="/on-air-display" title="Pindah ke Monitor Klasik" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
-                <span>📺</span>
-                <span class="hidden lg:inline">Mode Klasik</span>
+            <a href="/on-air-display" title="Pindah ke Mode Klasik" class="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-sm border border-slate-700/70 transition">
+                📺
             </a>
 
-            <button id="btn-toggle-schedule" title="Sembunyikan / Tampilkan Jadwal (H)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900/90 text-emerald-300 text-xs font-semibold border border-emerald-700/60 transition cursor-pointer">
-                <span>📋</span>
-                <span class="hidden lg:inline">Jadwal</span>
+            <button id="btn-toggle-schedule" title="Tampilkan / Sembunyikan Jadwal (H)" class="w-8 h-8 flex items-center justify-center rounded-xl bg-emerald-950/80 hover:bg-emerald-900/90 text-emerald-300 text-sm border border-emerald-700/60 transition cursor-pointer">
+                📋
             </button>
 
-            <button id="btn-toggle-demo" title="Panel Simulasi Presentasi (D)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-950/90 hover:bg-indigo-900/90 text-indigo-300 text-xs font-semibold border border-indigo-700/60 transition cursor-pointer">
-                <span>🎮</span>
-                <span class="hidden lg:inline">Demo</span>
+            <button id="btn-toggle-demo" title="Panel Simulasi Presentasi (D)" class="w-8 h-8 flex items-center justify-center rounded-xl bg-indigo-950/80 hover:bg-indigo-900/90 text-indigo-300 text-sm border border-indigo-700/60 transition cursor-pointer">
+                🎮
             </button>
         </div>
     </header>
 
-    <!-- LIVE EVENT TOAST (Top Center) -->
-    <div id="event-toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 glass-hud-emerald rounded-full px-4 py-1.5 flex items-center gap-2 text-xs font-semibold text-emerald-200 opacity-0 -translate-y-3 pointer-events-none">
+    <!-- LIVE EVENT TOAST (Top Center below Header) -->
+    <div id="event-toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 glass-hud-emerald rounded-full px-4 py-1.5 flex items-center gap-2 text-xs font-semibold text-emerald-200 opacity-0 -translate-y-3 pointer-events-none">
         <span id="toast-icon">🎙️</span>
-        <span id="toast-text">Halo Sobat Belajar! Memuat studio...</span>
-    </div>
-
-    <!-- WELCOME BANNER FOR VISIT MODE (Compact Top-Center Pill between Header Left & Right - Zero Studio Overlap!) -->
-    <div id="kunjungan-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-30 glass-hud-emerald rounded-2xl px-4 py-1.5 border border-amber-400/50 shadow-2xl pointer-events-none text-center max-w-[360px] xl:max-w-[430px]">
-        <div class="flex items-center justify-center gap-1.5 leading-none">
-            <span class="text-xs">🎉</span>
-            <span class="font-pixel text-[9px] text-amber-300 tracking-wider">SELAMAT DATANG ROMBONGAN</span>
-            <span class="text-xs">🎉</span>
-        </div>
-        <div id="kunjungan-banner-name" class="text-xs sm:text-sm font-extrabold text-white tracking-wide mt-0.5 truncate">
-            SMK Negeri 1 Blitar
-        </div>
+        <span id="toast-text">Memuat studio...</span>
     </div>
 
     <!-- PRESENTATION DEMO DOCK (Top Center below Header - Never overlaps QR or bottom-left card!) -->
@@ -222,26 +206,25 @@
         </div>
     </div>
 
-    <!-- TOP-LEFT FLOATING QR CARD: SCAN ULASAN KUNJUNGAN (Real-Time Character Trigger!) -->
-    <aside class="fixed left-3 top-20 z-30 glass-hud rounded-2xl p-3 flex items-center gap-3 pointer-events-auto max-w-[235px] border border-emerald-500/30">
-        <div class="bg-white p-1.5 rounded-xl shrink-0 shadow-md">
-            <div id="qr-kunjungan" class="w-[68px] h-[68px] flex items-center justify-center"></div>
+    <!-- TOP-LEFT MINIMALIST QR CARD: SCAN ULASAN -->
+    <aside class="fixed left-3 top-[68px] z-30 glass-hud rounded-2xl p-2.5 flex items-center gap-2.5 pointer-events-auto border border-slate-700/50">
+        <div class="bg-white p-1 rounded-lg shrink-0">
+            <div id="qr-kunjungan" class="w-[56px] h-[56px] flex items-center justify-center"></div>
         </div>
-        <div class="min-w-0 leading-tight">
-            <div class="font-pixel text-[9px] text-emerald-400 tracking-wider">SCAN ULASAN</div>
-            <div class="text-[11px] font-bold text-white mt-1 leading-snug">Beri Ulasan Kunjungan</div>
-            <div class="text-[10px] text-slate-400 mt-0.5 leading-snug">Karaktermu muncul live di depan kaca!</div>
+        <div class="pr-1 leading-tight">
+            <div class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Scan Ulasan</div>
+            <div class="text-[11px] text-slate-300 font-medium mt-0.5">Kunjungan Studio</div>
         </div>
     </aside>
 
-    <!-- BOTTOM-LEFT FLOATING HUD: SEDANG MENGUDARA -->
-    <aside class="fixed left-3 bottom-14 z-30 w-[310px] sm:w-[345px] glass-hud-emerald rounded-2xl p-4 pointer-events-auto">
-        <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="flex items-center gap-2">
-                <span id="card-live-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span id="card-live-label" class="font-pixel text-[10px] text-emerald-400 tracking-wider">SEDANG MENGUDARA</span>
+    <!-- BOTTOM-LEFT MINIMALIST HUD: SEDANG MENGUDARA -->
+    <aside class="fixed left-3 bottom-12 z-30 w-[290px] sm:w-[320px] glass-hud-emerald rounded-2xl p-3.5 pointer-events-auto">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-1.5">
+                <span id="card-live-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="card-live-label" class="font-pixel text-[9px] text-emerald-400 tracking-wider">ON AIR</span>
             </div>
-            <div class="flex items-end gap-1 h-6 bg-black/45 px-2.5 py-1 rounded-full border border-emerald-500/30">
+            <div class="flex items-end gap-1 h-5 bg-black/40 px-2 py-0.5 rounded-full border border-emerald-500/25">
                 <div class="eq-bar w-1 bg-emerald-400 rounded-full eq-bar-1"></div>
                 <div class="eq-bar w-1 bg-emerald-400 rounded-full eq-bar-2"></div>
                 <div class="eq-bar w-1 bg-emerald-400 rounded-full eq-bar-3"></div>
@@ -249,32 +232,24 @@
             </div>
         </div>
 
-        <h1 id="current-show" class="text-base sm:text-lg font-extrabold text-white leading-snug line-clamp-2">
+        <h1 id="current-show" class="text-sm sm:text-base font-extrabold text-white leading-snug line-clamp-2">
             Memuat Program Siaran...
         </h1>
 
-        <div class="mt-2 flex items-center gap-2 text-sm text-slate-200">
+        <div class="mt-1.5 flex items-center gap-1.5 text-xs text-slate-300">
             <span>🎙️</span>
-            <span class="text-slate-400 text-xs">Penyiar:</span>
-            <strong id="current-announcer" class="text-emerald-300 font-bold truncate">Belum Ditentukan</strong>
+            <strong id="current-announcer" class="text-emerald-300 font-semibold truncate">Belum Ditentukan</strong>
         </div>
 
-        <div class="mt-2.5 flex flex-wrap items-center gap-2">
-            <span id="current-time-badge" class="bg-emerald-950/90 text-emerald-300 border border-emerald-800/80 px-2.5 py-1 rounded-lg font-mono-num text-[11px] font-semibold">
+        <div class="mt-2.5 flex items-center gap-2 text-[11px] font-mono-num">
+            <span id="current-time-badge" class="bg-emerald-950/80 text-emerald-300 border border-emerald-800/70 px-2 py-0.5 rounded-md font-semibold">
                 --:-- - --:--
             </span>
-            <span id="countdown-badge" class="bg-amber-950/85 text-amber-300 border border-amber-800/70 px-2.5 py-1 rounded-lg font-mono-num text-[11px] font-semibold">
+            <span id="countdown-badge" class="bg-amber-950/75 text-amber-300 border border-amber-800/60 px-2 py-0.5 rounded-md font-semibold">
                 Menghitung...
             </span>
         </div>
-
-        <div class="mt-2.5 pt-2 border-t border-slate-700/60 flex items-center justify-between text-[11px] text-slate-400">
-            <span id="current-genre" class="truncate pr-2">🎵 Genre: -</span>
-            <span id="sync-indicator" class="shrink-0 flex items-center gap-1.5 text-emerald-400/90 font-medium">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                DB Sync
-            </span>
-        </div>
+        <span id="current-genre" class="hidden"></span>
     </aside>
 
     <!-- RIGHT FLOATING HUD: DAFTAR JADWAL HARI INI -->
@@ -365,14 +340,18 @@
 
             const scheduleVisible = !document.getElementById('schedule-hud').classList.contains('hud-hidden');
             const usableW = scheduleVisible && W > 1024 ? W - 290 : W;
-            const scaleByW = usableW / 11.7;
-            const scaleByH = (H - 82) / 8.5;
-            TILE_W = Math.max(44, Math.min(98, Math.floor(Math.min(scaleByW, scaleByH))));
+            // Scale even larger when schedule panel is hidden!
+            const divW = scheduleVisible ? 11.7 : 10.6;
+            const divH = scheduleVisible ? 8.5  : 7.9;
+            const maxTile = scheduleVisible ? 96 : 112;
+            const scaleByW = usableW / divW;
+            const scaleByH = (H - 76) / divH;
+            TILE_W = Math.max(44, Math.min(maxTile, Math.floor(Math.min(scaleByW, scaleByH))));
             TILE_H = Math.floor(TILE_W / 2);
 
-            // Position larger isometric studio cleanly in open center space without touching HUD cards
-            ORIGIN_X = Math.floor((usableW * 0.545) - (1.25 * TILE_W * 0.5));
-            ORIGIN_Y = Math.floor(H * 0.495 - (9.3 * TILE_H * 0.5));
+            // Center studio cleanly; shift slightly right when schedule is hidden so left QR/card stay clear
+            ORIGIN_X = Math.floor((usableW * (scheduleVisible ? 0.545 : 0.535)) - (1.25 * TILE_W * 0.5));
+            ORIGIN_Y = Math.floor(H * 0.49 - (9.2 * TILE_H * 0.5));
         }
 
         window.addEventListener('resize', resizeCanvas);
@@ -565,10 +544,10 @@
             right_monitor:   { x: 12.5, y: 5.4,  sitDir: 'right' },
             ctrl_chat_spot:  { x: 9.2,  y: 6.1,  sitDir: 'up' },
 
-            // Titik rapi di DALAM ruang kontrol & ruang siaran untuk rombongan kunjungan!
-            ctrl_visit_1:    { x: 7.5,  y: 6.0,  sitDir: 'left' },
-            ctrl_visit_2:    { x: 9.4,  y: 6.3,  sitDir: 'up' },
-            studio_stand_1:  { x: 5.3,  y: 6.4,  sitDir: 'up' },
+            // Titik rapi di DALAM ruang siaran untuk rombongan kunjungan (berdiri di sebelah kursi tunggu/pendamping!)
+            studio_wait_stand_1: { x: 1.85, y: 6.55, sitDir: 'up' },
+            studio_wait_stand_2: { x: 2.95, y: 6.75, sitDir: 'up' },
+            studio_stand_1:      { x: 4.55, y: 6.7,  sitDir: 'up' },
 
             // Koridor luar di depan kaca pembatas studio (untuk tamu yang melihat dari luar!)
             outer_entry:     { x: 0.2,  y: 9.1 },
@@ -712,12 +691,12 @@
                         this.walkPhase += dt * 11;
                     }
                 } else if (this.role === 'kunjungan_group' && this.state !== 'walking') {
-                    // Calm turn-taking speech with long intervals (at least 24s between ANY group member speaking!)
+                    // Calm global 1-bubble-at-a-time turn-taking with long intervals (26s+)
                     this.staffTimer -= dt;
                     if (this.staffTimer <= 0) {
-                        this.staffTimer = 26 + Math.random() * 18;
-                        const someoneTalking = characters.some(o => o.role === 'kunjungan_group' && o.bubble);
-                        if (!someoneTalking && (state.time - lastGroupTalkTime) >= 24) {
+                        this.staffTimer = 28 + Math.random() * 18;
+                        const anyoneTalking = characters.some(o => o.bubble);
+                        if (!anyoneTalking && (state.time - lastGroupTalkTime) >= 26) {
                             lastGroupTalkTime = state.time;
                             const inst = state.kunjunganMode.nama_instansi || 'Kunjungan';
                             const lines = [
@@ -731,20 +710,20 @@
                         }
                     }
                 } else if (this.role === 'staff' && this.homeDesk && this.state !== 'walking') {
-                    // Calm, natural staff routines (at most 1 staff walking at a time!)
+                    // Calm, natural staff routines (at most 1 staff walking & 1 bubble globally!)
                     this.staffTimer -= dt;
                     if (this.staffTimer <= 0) {
-                        this.staffTimer = 22 + Math.random() * 20;
+                        this.staffTimer = 26 + Math.random() * 22;
                         if (this.targetKey === this.homeDesk) {
                             const anotherStaffAway = characters.some(
                                 other => other.role === 'staff' && other.id !== this.id && other.targetKey !== other.homeDesk
                             );
+                            const anyoneTalking = characters.some(o => o.bubble);
                             const roll = Math.random();
                             if (!anotherStaffAway && roll < 0.14) {
-                                this.say('☕ Ambil kopi dulu', 3.5);
+                                if (!anyoneTalking) this.say('☕ Ambil kopi dulu', 3.5);
                                 this.walkTo('coffee_corner', () => {
                                     this.holdingCoffee = true;
-                                    this.say('☕ Lanjut kerja', 3.2);
                                     setTimeout(() => {
                                         if (characters.includes(this)) {
                                             this.walkTo(this.homeDesk, () => {
@@ -754,27 +733,24 @@
                                     }, 3800);
                                 });
                             } else if (!anotherStaffAway && roll < 0.28) {
-                                this.say('👀 Pantau studio', 3.5);
+                                if (!anyoneTalking) this.say('👀 Pantau studio', 3.5);
                                 this.walkTo('glass_peek', () => {
-                                    this.say(state.isOnAir ? '👍 Siaran lancar!' : '🎧 Studio standby', 3.5);
                                     setTimeout(() => {
                                         if (characters.includes(this)) this.walkTo(this.homeDesk);
                                     }, 4000);
                                 });
                             } else if (!anotherStaffAway && roll < 0.40) {
-                                this.say('🔧 Cek rak server', 3.5);
+                                if (!anyoneTalking) this.say('🔧 Cek rak server', 3.5);
                                 this.walkTo('server_rack', () => {
-                                    this.say('📡 Sinyal HD stabil', 3.5);
                                     setTimeout(() => {
                                         if (characters.includes(this)) this.walkTo(this.homeDesk);
                                     }, 3600);
                                 });
-                            } else {
+                            } else if (!anyoneTalking) {
                                 const deskLines = [
                                     '🎧 Audio jernih!',
                                     '📋 Jadwal sinkron',
-                                    '💻 Stream HD aman',
-                                    '✨ Generasi Cerdas!'
+                                    '💻 Stream HD aman'
                                 ];
                                 this.say(deskLines[Math.floor(Math.random() * deskLines.length)], 3.8);
                             }
@@ -1923,10 +1899,6 @@
             const ss = String(now.getSeconds()).padStart(2, '0');
             document.getElementById('live-clock').innerText = `${hh}:${mm}:${ss}`;
 
-            const theme = getAmbientTheme();
-            document.getElementById('tod-icon').innerText = theme.icon;
-            document.getElementById('tod-label').innerText = theme.label;
-
             const cdEl = document.getElementById('countdown-badge');
             if (state.activeEndTime) {
                 const [eh, em] = state.activeEndTime.split(':').map(Number);
@@ -1995,14 +1967,14 @@
             // Uniform shirt color derived from institution name so they look like a cohesive group
             const groupColor = SHIRT_COLORS[hashString(instansi) % SHIRT_COLORS.length];
 
-            // Arrange ALL visiting participants neatly INSIDE the rooms (no crowding outside!)
+            // ALL visiting participants stay INSIDE the Radio Studio (Control Room is staff-only!)
             const spots = [
-                { key: 'wait_seat_1',    label: 'Pendamping',   sit: true  },
-                { key: 'wait_seat_2',    label: 'Siswa 1',      sit: true  },
-                { key: 'ctrl_visit_1',   label: 'Siswa 2',      sit: false },
-                { key: 'mic_seat_2',     label: 'Perwakilan 1', sit: true, onlyIfFree: true },
-                { key: 'ctrl_visit_2',   label: 'Siswa 3',      sit: false },
-                { key: 'mic_seat_3',     label: 'Perwakilan 2', sit: true, onlyIfFree: true }
+                { key: 'wait_seat_1',         label: 'Pendamping',   sit: true  },
+                { key: 'wait_seat_2',         label: 'Siswa 1',      sit: true  },
+                { key: 'studio_wait_stand_1', label: 'Siswa 2',      sit: false },
+                { key: 'mic_seat_2',          label: 'Perwakilan 1', sit: true, onlyIfFree: true },
+                { key: 'studio_wait_stand_2', label: 'Siswa 3',      sit: false },
+                { key: 'mic_seat_3',          label: 'Perwakilan 2', sit: true, onlyIfFree: true }
             ];
 
             const selectedSpots = [];
@@ -2324,8 +2296,8 @@
             if (typeof QRCode !== 'undefined') {
                 new QRCode(qrEl, {
                     text: targetUrl,
-                    width: 68,
-                    height: 68,
+                    width: 56,
+                    height: 56,
                     colorDark: '#0f172a',
                     colorLight: '#ffffff',
                     correctLevel: QRCode.CorrectLevel.M
@@ -2334,7 +2306,7 @@
                 const img = document.createElement('img');
                 img.src = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(targetUrl)}`;
                 img.alt = 'QR Ulasan Kunjungan';
-                img.className = 'w-[68px] h-[68px]';
+                img.className = 'w-[56px] h-[56px]';
                 qrEl.appendChild(img);
             }
         }

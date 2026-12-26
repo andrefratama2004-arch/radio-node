@@ -10,6 +10,7 @@ const DEFAULT_CLOUD_API = window.location.hostname.endsWith("github.io")
 const STORAGE_KEYS = {
   apiBase: "jbradio_api_base_url",
   session: "jbradio_user_session",
+  savedAccounts: "jbradio_saved_accounts",
 };
 
 const DAY_MAP = { MINGGU: 0, SENIN: 1, SELASA: 2, RABU: 3, KAMIS: 4, JUMAT: 5, SABTU: 6 };
@@ -247,6 +248,142 @@ document.addEventListener("DOMContentLoaded", () => {
   const portalActionBtn = document.getElementById("portalActionBtn");
   const portalActionLabel = document.getElementById("portalActionLabel");
 
+  // === MULTI-ACCOUNT SAVED ACCOUNTS HELPER ===
+  function loadSavedAccounts() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.savedAccounts) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveSavedAccounts(list) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.savedAccounts, JSON.stringify(list));
+    } catch {}
+  }
+
+  function upsertSavedAccount(acct) {
+    if (!acct || !acct.id) return;
+    const list = loadSavedAccounts().filter((a) => String(a.id) !== String(acct.id));
+    list.unshift({
+      id: acct.id,
+      nama: acct.nama,
+      universitas: acct.universitas || "Kampus Mitra",
+      role: acct.role === "admin" ? "admin" : "user",
+      tanggal_mulai: acct.tanggal_mulai || "",
+      tanggal_selesai: acct.tanggal_selesai || "",
+      token: acct.token || "",
+    });
+    saveSavedAccounts(list.slice(0, 8));
+  }
+
+  function removeSavedAccount(id) {
+    const list = loadSavedAccounts().filter((a) => String(a.id) !== String(id));
+    saveSavedAccounts(list);
+    if (session && String(session.id) === String(id)) {
+      session = null;
+      try {
+        localStorage.removeItem(STORAGE_KEYS.session);
+      } catch {}
+    }
+    renderSavedAccounts();
+  }
+
+  function renderSavedAccounts() {
+    const sec = document.getElementById("savedAccountsSection");
+    const listEl = document.getElementById("savedAccountsList");
+    const formWrap = document.getElementById("portalLoginFormWrap");
+    const toggleBtn = document.getElementById("toggleLoginFormBtn");
+    if (!sec || !listEl) return;
+
+    const accounts = loadSavedAccounts();
+    if (accounts.length === 0) {
+      sec.hidden = true;
+      if (formWrap) formWrap.hidden = false;
+      return;
+    }
+
+    sec.hidden = false;
+    if (formWrap) formWrap.hidden = true;
+    if (toggleBtn) toggleBtn.textContent = "+ Login Akun Lain (Admin / Penyiar)";
+
+    listEl.innerHTML = accounts
+      .map((a) => {
+        const isAdmin = a.role === "admin";
+        const roleLabel = isAdmin ? "Administrator" : "Penyiar";
+        return `
+          <div class="saved-account-card">
+            <button type="button" class="saved-account-main" data-quick-login="${escapeHtml(a.id)}">
+              <div class="saved-account-avatar">${escapeHtml(getInitials(a.nama))}</div>
+              <div class="saved-account-info">
+                <strong>${escapeHtml(a.nama)}</strong>
+                <span class="saved-account-role ${isAdmin ? "admin" : "user"}">${roleLabel}</span>
+              </div>
+            </button>
+            <button type="button" class="saved-account-del" data-del-account="${escapeHtml(a.id)}" title="Hapus akun dari perangkat">
+              🗑️
+            </button>
+          </div>
+        `;
+      })
+      .join("");
+
+    listEl.querySelectorAll("[data-quick-login]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.getAttribute("data-quick-login");
+        const found = loadSavedAccounts().find((x) => String(x.id) === String(targetId));
+        if (!found) return;
+        session = { ...found };
+        try {
+          localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session));
+        } catch {}
+        showToast(`Masuk sebagai ${session.nama}`);
+        switchAppView(session.role === "admin" ? "admin" : "penyiar");
+      });
+    });
+
+    listEl.querySelectorAll("[data-del-account]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const targetId = btn.getAttribute("data-del-account");
+        const found = loadSavedAccounts().find((x) => String(x.id) === String(targetId));
+        if (!window.confirm(`Hapus akun "${found?.nama || ""}" dari daftar login cepat?`)) return;
+        removeSavedAccount(targetId);
+        showToast("Akun dihapus dari daftar perangkat.");
+      });
+    });
+  }
+
+  document.getElementById("toggleLoginFormBtn")?.addEventListener("click", () => {
+    const formWrap = document.getElementById("portalLoginFormWrap");
+    const toggleBtn = document.getElementById("toggleLoginFormBtn");
+    if (!formWrap) return;
+    formWrap.hidden = !formWrap.hidden;
+    if (toggleBtn) {
+      toggleBtn.textContent = formWrap.hidden
+        ? "+ Login Akun Lain (Admin / Penyiar)"
+        : "Sembunyikan Form Login";
+    }
+    if (!formWrap.hidden) document.getElementById("loginNama")?.focus();
+  });
+
+  // Migrate existing active session into saved accounts list automatically
+  if (session && session.id) {
+    upsertSavedAccount(session);
+  }
+
+  function syncAccountInfoUI() {
+    if (!session) return;
+    const pAvatar = document.getElementById("akunPenyiarAvatar");
+    const pNama = document.getElementById("akunPenyiarNama");
+    const pRole = document.getElementById("akunPenyiarRole");
+    if (pAvatar) pAvatar.textContent = getInitials(session.nama);
+    if (pNama) pNama.textContent = session.nama;
+    if (pRole) pRole.textContent = `${session.role === "admin" ? "Administrator" : "Penyiar"} · ${session.universitas || "JB Radio"}`;
+  }
+
   function switchAppView(viewName) {
     document.querySelectorAll(".app-view").forEach((v) => {
       v.classList.toggle("active", v.id === `view-${viewName}`);
@@ -262,7 +399,11 @@ document.addEventListener("DOMContentLoaded", () => {
       portalActionLabel.textContent = "Live";
     }
 
-    if (viewName === "penyiar") fetchPenyiarDashboard();
+    if (viewName === "login") renderSavedAccounts();
+    if (viewName === "penyiar") {
+      syncAccountInfoUI();
+      fetchPenyiarDashboard();
+    }
     if (viewName === "admin") fetchAdminDashboard();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -270,11 +411,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function openPortalFromAnywhere() {
     const isPublicActive = document.getElementById("view-public").classList.contains("active");
     if (isPublicActive) {
-      if (session) {
-        switchAppView(session.role === "admin" ? "admin" : "penyiar");
-      } else {
-        switchAppView("login");
-      }
+      // Selalu tampilkan Portal Hub agar user bisa pilih akun tersimpan (Admin/Penyiar) atau login akun baru!
+      switchAppView("login");
     } else {
       switchAppView("public");
     }
@@ -327,6 +465,7 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
           localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session));
         } catch {}
+        upsertSavedAccount(session);
         loginPasswordInput.value = "";
         showToast(`Selamat datang, ${session.nama}!`);
         switchAppView(session.role === "admin" ? "admin" : "penyiar");
@@ -342,18 +481,106 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   function handleLogout() {
-    if (!window.confirm("Yakin ingin keluar dari portal JB Radio?")) return;
+    if (!window.confirm("Yakin ingin keluar ke tampilan pendengar?")) return;
     session = null;
     try {
       localStorage.removeItem(STORAGE_KEYS.session);
     } catch {}
     stopOnAirTimer();
-    showToast("Anda telah keluar dari portal.");
+    const accModal = document.getElementById("accountModal");
+    if (accModal) accModal.hidden = true;
+    showToast("Berhasil keluar ke tampilan pendengar.");
     switchAppView("public");
   }
 
   document.getElementById("penyiarLogoutBtn")?.addEventListener("click", handleLogout);
+  document.getElementById("penyiarAkunLogoutBtn")?.addEventListener("click", handleLogout);
   document.getElementById("adminLogoutBtn")?.addEventListener("click", handleLogout);
+  document.getElementById("adminModalLogoutBtn")?.addEventListener("click", handleLogout);
+
+  document.getElementById("penyiarBackToListenerBtn")?.addEventListener("click", () => switchAppView("public"));
+  document.getElementById("adminBackToListenerBtn")?.addEventListener("click", () => {
+    const accModal = document.getElementById("accountModal");
+    if (accModal) accModal.hidden = true;
+    switchAppView("public");
+  });
+
+  // Modal Akun Admin
+  const accountModal = document.getElementById("accountModal");
+  document.getElementById("adminAccountBtn")?.addEventListener("click", () => {
+    if (!accountModal) return;
+    const sub = document.getElementById("accountModalSub");
+    if (sub && session) sub.textContent = `${session.nama} (Administrator)`;
+    accountModal.hidden = false;
+  });
+  document.getElementById("closeAccountX")?.addEventListener("click", () => {
+    if (accountModal) accountModal.hidden = true;
+  });
+  accountModal?.addEventListener("click", (e) => {
+    if (e.target === accountModal) accountModal.hidden = true;
+  });
+
+  // Handler Ganti Password (untuk Penyiar & Admin)
+  async function submitChangePassword(oldId, newId, confirmId, btnId, closeModal = false) {
+    const oldEl = document.getElementById(oldId);
+    const newEl = document.getElementById(newId);
+    const confEl = document.getElementById(confirmId);
+    const btn = document.getElementById(btnId);
+
+    const password_lama = oldEl?.value || "";
+    const password_baru = newEl?.value || "";
+    const konfirmasi = confEl?.value || "";
+
+    if (!password_lama || !password_baru) {
+      showToast("Password lama dan password baru wajib diisi.");
+      return;
+    }
+    if (password_baru.length < 4) {
+      showToast("Password baru minimal 4 karakter.");
+      return;
+    }
+    if (password_baru !== konfirmasi) {
+      showToast("Konfirmasi password baru tidak cocok.");
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+    }
+    try {
+      const res = await apiRequest("/api/ganti-password", {
+        method: "POST",
+        body: JSON.stringify({ password_lama, password_baru }),
+      });
+      if (res.status === "sukses") {
+        if (oldEl) oldEl.value = "";
+        if (newEl) newEl.value = "";
+        if (confEl) confEl.value = "";
+        if (closeModal && accountModal) accountModal.hidden = true;
+        showToast("Password berhasil diperbarui!");
+      } else {
+        showToast(res.pesan || "Gagal mengganti password.");
+      }
+    } catch (err) {
+      showToast(err.message || "Gagal mengganti password.");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Simpan Password Baru";
+      }
+    }
+  }
+
+  document.getElementById("penyiarChangePassForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitChangePassword("pOldPass", "pNewPass", "pConfirmPass", "pChangePassBtn", false);
+  });
+
+  document.getElementById("adminChangePassForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitChangePassword("aOldPass", "aNewPass", "aConfirmPass", "aChangePassBtn", true);
+  });
 
   // === AUDIO STREAMING ===
   const studioLayout = document.querySelector(".studio-layout");

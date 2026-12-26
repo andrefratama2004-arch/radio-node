@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=20" />
+  <link rel="stylesheet" href="style.css?v=21" />
 </head>
 <body>
   <!-- TOP APP BAR -->
@@ -309,31 +309,55 @@
   </div>
 
   <!-- =========================================================
-       MODE 2: HALAMAN LOGIN PORTAL
+       MODE 2: PORTAL HUB & MULTI-ACCOUNT LOGIN
        ========================================================= -->
   <div id="view-login" class="app-view">
     <div class="auth-wrap">
       <div class="auth-card">
         <div class="auth-header">
           <img src="jbradio-logo.png" alt="JB Radio" class="auth-logo" />
-          <h1>Masuk Portal</h1>
-          <p>Gunakan akun Penyiar atau Administrator</p>
+          <h1>Portal JB Radio</h1>
+          <p>Pilih akun tersimpan atau masuk dengan akun Admin / Penyiar</p>
         </div>
 
-        <form id="portalLoginForm" class="studio-form compact">
-          <label for="loginNama">Nama Pengguna</label>
-          <input type="text" id="loginNama" placeholder="Nama pengguna..." autocomplete="username" required maxlength="60" />
-
-          <label for="loginPassword">Password</label>
-          <div class="password-wrap">
-            <input type="password" id="loginPassword" placeholder="Password..." autocomplete="current-password" required maxlength="100" />
-            <button type="button" class="toggle-pass-btn" id="togglePassBtn" aria-label="Tampilkan password">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
+        <!-- DAFTAR AKUN TERSIMPAN DI PERANGKAT INI -->
+        <div id="savedAccountsSection" class="saved-accounts-section" hidden>
+          <div class="saved-accounts-head">
+            <span>AKUN TERSIMPAN</span>
+            <small>Ketuk untuk masuk cepat</small>
           </div>
+          <div id="savedAccountsList" class="saved-accounts-list"></div>
+          <button type="button" class="add-account-toggle-btn" id="toggleLoginFormBtn">
+            + Login Akun Lain (Admin / Penyiar)
+          </button>
+        </div>
 
-          <button type="submit" class="primary-btn" id="loginSubmitBtn" style="margin-top: 8px;">Masuk</button>
-        </form>
+        <!-- FORM LOGIN AKUN BARU -->
+        <div id="portalLoginFormWrap">
+          <form id="portalLoginForm" class="studio-form compact">
+            <label for="loginNama">Nama Pengguna</label>
+            <input type="text" id="loginNama" placeholder="Nama pengguna..." autocomplete="username" required maxlength="60" />
+
+            <label for="loginPassword">Password</label>
+            <div class="password-wrap">
+              <input type="password" id="loginPassword" placeholder="Password..." autocomplete="current-password" required maxlength="100" />
+              <button type="button" class="toggle-pass-btn" id="togglePassBtn" aria-label="Tampilkan password">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+
+            <button type="submit" class="primary-btn" id="loginSubmitBtn" style="margin-top: 8px;">Masuk Portal</button>
+          </form>
+        </div>
+
+        <!-- MENU CEPAT PORTAL -->
+        <div class="portal-quick-links">
+          <a href="/on-air-studio" target="_blank" rel="noopener" class="portal-link-row">
+            <span>🎮</span>
+            <span>Monitor TV Virtual Studio</span>
+            <span class="portal-link-arrow">&rsaquo;</span>
+          </a>
+        </div>
 
         <details class="server-config-box">
           <summary>Pengaturan Server API</summary>
@@ -346,7 +370,7 @@
         </details>
 
         <button type="button" class="ghost-btn full-w" id="backToPublicFromLogin">
-          &larr; Kembali ke Beranda
+          &larr; Kembali ke Pendengar
         </button>
       </div>
     </div>
@@ -470,25 +494,68 @@
         </div>
         <div class="clean-list" id="penyiarChatFeed"></div>
       </div>
+
+      <!-- PENYIAR SCREEN 5: AKUN (GANTI PASSWORD & LOGOUT KE PENDENGAR) -->
+      <div class="portal-subpanel" id="ppanel-akun">
+        <div class="section-row">
+          <h2>Pengaturan Akun</h2>
+        </div>
+
+        <div class="account-panel-card">
+          <div class="account-info-row">
+            <div class="gold-avatar sm" id="akunPenyiarAvatar">P</div>
+            <div>
+              <strong id="akunPenyiarNama">Penyiar JB Radio</strong>
+              <p id="akunPenyiarRole">Penyiar Magang</p>
+            </div>
+          </div>
+
+          <form id="penyiarChangePassForm" class="studio-form compact" style="margin-top: 14px;">
+            <label for="pOldPass">Password Lama</label>
+            <input type="password" id="pOldPass" placeholder="Masukkan password lama..." required maxlength="100" />
+
+            <label for="pNewPass">Password Baru</label>
+            <input type="password" id="pNewPass" placeholder="Minimal 4 karakter..." required minlength="4" maxlength="100" />
+
+            <label for="pConfirmPass">Konfirmasi Password Baru</label>
+            <input type="password" id="pConfirmPass" placeholder="Ulangi password baru..." required minlength="4" maxlength="100" />
+
+            <button type="submit" class="primary-btn" id="pChangePassBtn" style="margin-top: 8px;">Simpan Password Baru</button>
+          </form>
+
+          <div class="account-actions-stack">
+            <button type="button" class="ghost-btn full-w" id="penyiarBackToListenerBtn">
+              🎧 Kembali ke Mode Pendengar
+            </button>
+            <button type="button" class="danger-outline-btn full-w" id="penyiarAkunLogoutBtn">
+              Keluar / Logout ke Pendengar
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <!-- BOTTOM NAV PENYIAR -->
-    <nav class="portal-bottom-nav cols-4" aria-label="Navigasi penyiar">
+    <!-- BOTTOM NAV PENYIAR (5 TAB: JADWAL | RIWAYAT | AJUKAN | CHAT | AKUN) -->
+    <nav class="portal-bottom-nav cols-5" aria-label="Navigasi penyiar">
       <button type="button" class="pnav-btn active" data-ptab="jadwal">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span>Jadwal</span>
       </button>
       <button type="button" class="pnav-btn" data-ptab="riwayat">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         <span>Riwayat</span>
       </button>
       <button type="button" class="pnav-btn" data-ptab="ajukan">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
         <span>Ajukan</span>
       </button>
       <button type="button" class="pnav-btn" data-ptab="chat">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <span>Chat</span>
+      </button>
+      <button type="button" class="pnav-btn" data-ptab="akun">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Akun</span>
       </button>
     </nav>
   </div>
@@ -501,9 +568,14 @@
       <div class="emerald-hero-card">
         <div class="emerald-hero-top">
           <img src="jbradio-logo.png" alt="JB Radio" class="hero-card-logo" />
-          <button type="button" class="hero-logout-btn" id="adminLogoutBtn" title="Keluar">
-            Keluar
-          </button>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="hero-logout-btn" id="adminAccountBtn" title="Akun & Ganti Password">
+              Akun
+            </button>
+            <button type="button" class="hero-logout-btn" id="adminLogoutBtn" title="Keluar ke Pendengar">
+              Keluar
+            </button>
+          </div>
         </div>
 
         <div class="admin-hero-title">
@@ -716,10 +788,37 @@
     </div>
   </div>
 
+  <!-- MODAL AKUN & GANTI PASSWORD (ADMIN) -->
+  <div class="modal-backdrop" id="accountModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-drag" aria-hidden="true"></div>
+      <div class="modal-head">
+        <div>
+          <h3>Pengaturan Akun</h3>
+          <p id="accountModalSub">Ganti password atau keluar ke tampilan pendengar.</p>
+        </div>
+        <button type="button" class="icon-close" id="closeAccountX" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="adminChangePassForm" class="studio-form compact">
+        <label for="aOldPass">Password Lama</label>
+        <input type="password" id="aOldPass" placeholder="Masukkan password lama..." required maxlength="100" />
+        <label for="aNewPass">Password Baru</label>
+        <input type="password" id="aNewPass" placeholder="Minimal 4 karakter..." required minlength="4" maxlength="100" />
+        <label for="aConfirmPass">Konfirmasi Password Baru</label>
+        <input type="password" id="aConfirmPass" placeholder="Ulangi password baru..." required minlength="4" maxlength="100" />
+        <button type="submit" class="primary-btn" id="aChangePassBtn" style="margin-top:8px;">Simpan Password Baru</button>
+      </form>
+      <div class="account-actions-stack" style="margin-top:12px;">
+        <button type="button" class="ghost-btn full-w" id="adminBackToListenerBtn">🎧 Kembali ke Pendengar</button>
+        <button type="button" class="danger-outline-btn full-w" id="adminModalLogoutBtn">Keluar / Logout</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=21"></script>
   <script src="mini-studio.js?v=3"></script>
 </body>
 </html>

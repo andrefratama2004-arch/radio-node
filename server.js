@@ -853,6 +853,38 @@ app.post('/api/login', (req, res) => {
     });
 });
 
+// API Ganti Password (untuk Penyiar maupun Admin yang sedang login)
+app.post('/api/ganti-password', requireAuth, (req, res) => {
+    const userId = req.authUser && req.authUser.id;
+    const passwordLama = String(req.body.password_lama || '');
+    const passwordBaru = String(req.body.password_baru || '');
+
+    if (!userId) {
+        return res.status(401).json({ status: 'gagal', pesan: 'Sesi tidak valid. Silakan login ulang.' });
+    }
+    if (!passwordLama || !passwordBaru) {
+        return res.status(400).json({ status: 'gagal', pesan: 'Password lama dan password baru wajib diisi.' });
+    }
+    if (passwordBaru.length < 4) {
+        return res.status(400).json({ status: 'gagal', pesan: 'Password baru minimal 4 karakter.' });
+    }
+
+    db.query('SELECT password FROM pengguna WHERE id = ?', [userId], (err, rows) => {
+        if (err) return res.status(500).json({ status: 'error', pesan: err.message });
+        if (!rows || rows.length === 0) {
+            return res.status(404).json({ status: 'gagal', pesan: 'Akun tidak ditemukan.' });
+        }
+        if (String(rows[0].password) !== passwordLama) {
+            return res.status(400).json({ status: 'gagal', pesan: 'Password lama tidak sesuai.' });
+        }
+
+        db.query('UPDATE pengguna SET password = ?, updated_at = NOW() WHERE id = ?', [passwordBaru, userId], (uErr) => {
+            if (uErr) return res.status(500).json({ status: 'error', pesan: uErr.message });
+            res.json({ status: 'sukses', pesan: 'Password berhasil diperbarui!' });
+        });
+    });
+});
+
 app.post('/api/admin/tambah-jadwal', requireAdmin, (req, res) => {
   const { pengguna_id, tanggal_siaran, program_siaran_id } = req.body;
   if (!pengguna_id || !tanggal_siaran || !program_siaran_id) {

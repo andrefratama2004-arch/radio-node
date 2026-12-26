@@ -399,54 +399,51 @@ input, select, textarea {
 
 .studio-full-card .show-title {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 800;
   color: #ffffff;
   letter-spacing: 0.2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .studio-full-card .show-host {
-  margin: 0;
-  font-size: 11px;
+  margin: 2px 0 0;
+  font-size: 11.5px;
   font-weight: 500;
   color: #cbd5e1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.3;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .studio-sub-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 2px;
+  gap: 6px 8px;
+  margin-top: 5px;
 }
 
 .show-genre-mini {
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
   color: #fde68a;
-  background: rgba(212, 175, 55, 0.16);
-  border: 1px solid rgba(212, 175, 55, 0.3);
-  padding: 2px 7px;
+  background: rgba(212, 175, 55, 0.18);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  padding: 2.5px 8px;
   border-radius: 999px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 58%;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .stream-status-mini {
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
   color: #6ee7b7;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .equalizer.mini-eq {

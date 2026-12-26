@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=21" />
+  <link rel="stylesheet" href="style.css?v=22" />
 </head>
 <body>
   <!-- TOP APP BAR -->
@@ -309,26 +309,25 @@
   </div>
 
   <!-- =========================================================
-       MODE 2: PORTAL HUB & MULTI-ACCOUNT LOGIN
+       MODE 2: PORTAL HUB & MULTI-ACCOUNT LOGIN (MINIMALIST)
        ========================================================= -->
   <div id="view-login" class="app-view">
     <div class="auth-wrap">
-      <div class="auth-card">
+      <div class="auth-card minimal-portal">
         <div class="auth-header">
           <img src="jbradio-logo.png" alt="JB Radio" class="auth-logo" />
-          <h1>Portal JB Radio</h1>
-          <p>Pilih akun tersimpan atau masuk dengan akun Admin / Penyiar</p>
+          <h1>Portal</h1>
+          <p>Masuk sebagai Penyiar atau Administrator</p>
         </div>
 
-        <!-- DAFTAR AKUN TERSIMPAN DI PERANGKAT INI -->
+        <!-- DAFTAR AKUN TERSIMPAN -->
         <div id="savedAccountsSection" class="saved-accounts-section" hidden>
           <div class="saved-accounts-head">
-            <span>AKUN TERSIMPAN</span>
-            <small>Ketuk untuk masuk cepat</small>
+            <span>Akun Tersimpan</span>
           </div>
           <div id="savedAccountsList" class="saved-accounts-list"></div>
           <button type="button" class="add-account-toggle-btn" id="toggleLoginFormBtn">
-            + Login Akun Lain (Admin / Penyiar)
+            + Masuk dengan akun lain
           </button>
         </div>
 
@@ -336,42 +335,32 @@
         <div id="portalLoginFormWrap">
           <form id="portalLoginForm" class="studio-form compact">
             <label for="loginNama">Nama Pengguna</label>
-            <input type="text" id="loginNama" placeholder="Nama pengguna..." autocomplete="username" required maxlength="60" />
+            <input type="text" id="loginNama" placeholder="Nama pengguna" autocomplete="username" required maxlength="60" />
 
             <label for="loginPassword">Password</label>
             <div class="password-wrap">
-              <input type="password" id="loginPassword" placeholder="Password..." autocomplete="current-password" required maxlength="100" />
+              <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password" required maxlength="100" />
               <button type="button" class="toggle-pass-btn" id="togglePassBtn" aria-label="Tampilkan password">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
 
-            <button type="submit" class="primary-btn" id="loginSubmitBtn" style="margin-top: 8px;">Masuk Portal</button>
+            <button type="submit" class="primary-btn" id="loginSubmitBtn" style="margin-top: 8px;">Masuk</button>
           </form>
         </div>
 
-        <!-- MENU CEPAT PORTAL -->
-        <div class="portal-quick-links">
-          <a href="/on-air-studio" target="_blank" rel="noopener" class="portal-link-row">
-            <span>🎮</span>
-            <span>Monitor TV Virtual Studio</span>
-            <span class="portal-link-arrow">&rsaquo;</span>
-          </a>
-        </div>
+        <button type="button" class="minimal-back-link" id="backToPublicFromLogin">
+          &larr; Kembali ke Pendengar
+        </button>
 
-        <details class="server-config-box">
-          <summary>Pengaturan Server API</summary>
-          <p class="server-hint">Default otomatis terhubung ke backend cloud 24 jam.</p>
-          <div class="server-input-row">
+        <details class="minimal-server-details">
+          <summary>Server API</summary>
+          <div class="server-input-row" style="margin-top:8px;">
             <input type="url" id="apiBaseInput" placeholder="https://radio-node-self.vercel.app" />
             <button type="button" class="btn-solid-sm" id="saveApiBaseBtn">Simpan</button>
           </div>
           <div class="server-status-line" id="apiBaseStatus"></div>
         </details>
-
-        <button type="button" class="ghost-btn full-w" id="backToPublicFromLogin">
-          &larr; Kembali ke Pendengar
-        </button>
       </div>
     </div>
   </div>
@@ -818,7 +807,7 @@
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
   <script src="mini-studio.js?v=3"></script>
 </body>
 </html>

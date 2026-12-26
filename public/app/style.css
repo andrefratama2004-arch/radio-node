@@ -467,8 +467,12 @@ input, select, textarea {
   }
 }
 
+.auth-card.minimal-portal {
+  padding: 26px 22px 20px;
+}
+
 .saved-accounts-section {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .saved-accounts-head {
@@ -479,33 +483,39 @@ input, select, textarea {
 }
 
 .saved-accounts-head span {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.9px;
-  color: var(--emerald-700, #047857);
-}
-
-.saved-accounts-head small {
   font-size: 11px;
-  color: var(--subtle, #64748b);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #64748b;
+  text-transform: uppercase;
 }
 
 .saved-accounts-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ffffff;
+  margin-bottom: 12px;
 }
 
 .saved-account-card {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: 14px;
+  padding: 11px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.15s ease;
+}
+
+.saved-account-card:last-child {
+  border-bottom: none;
+}
+
+.saved-account-card:active {
   background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .saved-account-main {
@@ -513,7 +523,7 @@ input, select, textarea {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   background: none;
   border: none;
   padding: 0;
@@ -523,12 +533,12 @@ input, select, textarea {
 }
 
 .saved-account-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
   background: var(--emerald-950, #022c22);
   color: var(--gold-light, #fde68a);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -552,81 +562,90 @@ input, select, textarea {
 }
 
 .saved-account-role {
-  display: inline-block;
-  margin-top: 2px;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
 }
 
 .saved-account-role.admin {
-  background: #fef3c7;
   color: #b45309;
-}
-
-.saved-account-role.user {
-  background: #d1fae5;
-  color: #047857;
+  font-weight: 600;
 }
 
 .saved-account-del {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #dc2626;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  font-size: 14px;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
+.saved-account-del:hover,
 .saved-account-del:active {
-  transform: scale(0.92);
+  background: #fef2f2;
+  color: #dc2626;
 }
 
 .add-account-toggle-btn {
   width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1.5px dashed #cbd5e1;
-  background: #ffffff;
-  color: #0f766e;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
   font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.add-account-toggle-btn:active {
+  background: #f1f5f9;
+}
+
+.minimal-back-link {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 8px 0;
+  background: none;
+  border: none;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  text-align: center;
   cursor: pointer;
 }
 
-.portal-quick-links {
-  margin: 14px 0 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.portal-link-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 14px;
-  border-radius: 12px;
-  background: #f1f5f9;
+.minimal-back-link:hover {
   color: #0f172a;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 600;
-  border: 1px solid #e2e8f0;
 }
 
-.portal-link-arrow {
-  margin-left: auto;
-  font-size: 18px;
-  color: #64748b;
+.minimal-server-details {
+  margin-top: 6px;
+  text-align: center;
+}
+
+.minimal-server-details summary {
+  font-size: 11px;
+  color: #94a3b8;
+  cursor: pointer;
+  list-style: none;
+}
+
+.minimal-server-details summary::-webkit-details-marker {
+  display: none;
 }
 
 .account-panel-card {

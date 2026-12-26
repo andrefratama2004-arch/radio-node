@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=17" />
+  <link rel="stylesheet" href="style.css?v=18" />
 </head>
 <body>
   <!-- TOP APP BAR -->
@@ -68,28 +68,43 @@
             <span class="quality-badge">LIVE STREAM</span>
           </div>
 
-          <button
-            type="button"
-            class="vinyl-btn"
-            id="playToggleBtn"
-            aria-label="Putar atau jeda siaran live JB Radio"
-          >
-            <div class="vinyl-disc" id="vinylDisc">
-              <div class="vinyl-sheen"></div>
-              <div class="vinyl-groove g1"></div>
-              <div class="vinyl-groove g2"></div>
-              <div class="vinyl-groove g3"></div>
+          <!-- INTERACTIVE MINI VIRTUAL STUDIO STAGE -->
+          <div class="mini-studio-stage">
+            <canvas id="miniStudioCanvas" aria-label="Animasi studio live JB Radio"></canvas>
+            <div class="mini-studio-hint">Ketuk studio atau kirim reaksi</div>
+          </div>
+
+          <!-- PLAY CONTROL + LIVE REACTIONS ROW -->
+          <div class="studio-controls-row">
+            <button
+              type="button"
+              class="vinyl-btn compact"
+              id="playToggleBtn"
+              aria-label="Putar atau jeda siaran live JB Radio"
+            >
+              <div class="vinyl-disc" id="vinylDisc">
+                <div class="vinyl-sheen"></div>
+                <div class="vinyl-groove g1"></div>
+                <div class="vinyl-groove g2"></div>
+              </div>
+              <div class="vinyl-core">
+                <svg id="iconPlay" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="margin-left: 2px;">
+                  <path d="M8 5.14v14l11-7-11-7z"/>
+                </svg>
+                <svg id="iconPause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" hidden>
+                  <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>
+                </svg>
+                <span class="spinner" id="iconLoading" hidden></span>
+              </div>
+            </button>
+
+            <div class="studio-reactions" aria-label="Reaksi cepat pendengar">
+              <button type="button" class="studio-react-btn" data-emoji="❤️" title="Suka">❤️</button>
+              <button type="button" class="studio-react-btn" data-emoji="👏" title="Tepuk Tangan">👏</button>
+              <button type="button" class="studio-react-btn" data-emoji="🔥" title="Keren">🔥</button>
+              <button type="button" class="studio-react-btn" data-emoji="🎵" title="Musik Asik">🎵</button>
             </div>
-            <div class="vinyl-core">
-              <svg id="iconPlay" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" style="margin-left: 3px;">
-                <path d="M8 5.14v14l11-7-11-7z"/>
-              </svg>
-              <svg id="iconPause" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" hidden>
-                <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>
-              </svg>
-              <span class="spinner" id="iconLoading" hidden></span>
-            </div>
-          </button>
+          </div>
 
           <div class="equalizer" id="equalizer" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>
@@ -716,6 +731,7 @@
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
+  <script src="mini-studio.js?v=1"></script>
 </body>
 </html>

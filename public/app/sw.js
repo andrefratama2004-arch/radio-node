@@ -1,5 +1,5 @@
-const CACHE_NAME = "jbradio-pwa-v9";
-const STATIC_ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./jbradio-logo.png", "./app-icon.png"];
+const CACHE_NAME = "jbradio-pwa-v10";
+const STATIC_ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./mini-studio.js", "./jbradio-logo.png", "./app-icon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
